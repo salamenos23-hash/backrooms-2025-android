@@ -3093,6 +3093,7 @@ function tryHost(attempt) {
     net.roster = [newEntry('host', COLORS[0])]; net.roster[0].pid = peer.id;
     if (ownerLocal) { var me0 = net.roster[0]; me0.owner = true; me0.hat = prefCos.hat; me0.model = prefCos.model; me0.gun = prefCos.gun; }
     setStatus('Room open. Tell your friends the code.');
+    if (net.onHostOpen) { var hf = net.onHostOpen; net.onHostOpen = null; try { hf(); } catch (e) {} }
   });
   peer.on('connection', onGuest);
   peer.on('call', onVoiceCall);
@@ -3138,21 +3139,21 @@ function dropGuest(conn) {
   net.roster = net.roster.filter(function (r) { return r.id !== id; });
   dropAvatar(id); if (conn.peer) dropVoice(conn.peer); broadcastRoster();
 }
-function joinRoom(code) {
-  if (net.role !== 'none' || !netReady()) return;
-  if (!/^\d{4}$/.test(code)) { setStatus('Enter the 4 digit code first.', true); return; }
+function joinRoom(code, cb) {
+  if (net.role !== 'none' || !netReady()) { if (cb) cb(false); return; }
+  if (!/^\d{4}$/.test(code)) { setStatus('Enter the 4 digit code first.', true); if (cb) cb(false); return; }
   setStatus('Joining room ' + code + '...');
   var peer;
   try { peer = new Peer({ debug: 0 }); } catch (e) { setStatus('Could not start online play.', true); return; }
   var done = false;
-  var timer = setTimeout(function () { if (!done) { setStatus('No answer from that room.', true); try { peer.destroy(); } catch (x) {} } }, 9000);
+  var timer = setTimeout(function () { if (!done) { setStatus('No answer from that room.', true); try { peer.destroy(); } catch (x) {} if (cb) cb(false); } }, 9000);
   peer.on('call', onVoiceCall);
   peer.on('open', function () {
     var conn = peer.connect('bkrmxr-' + code, { reliable: true });
     conn.on('open', function () {
       done = true; clearTimeout(timer);
       net.role = 'client'; net.peer = peer; net.hostConn = conn; net.code = code; net.id = null;
-      net.roster = []; net.poses = {};
+      net.roster = []; net.poses = {}; net.qpCb = cb || null;
       conn.send({ t: 'hello', pid: peer.id });
       setStatus('Connected. Waiting for the host to start.');
     });
@@ -3161,12 +3162,13 @@ function joinRoom(code) {
     conn.on('error', leftRoom);
   });
   peer.on('error', function (e) {
-    done = true; clearTimeout(timer);
+    var was = done; done = true; clearTimeout(timer); if (cb && !was) cb(false);
     setStatus(e.type === 'peer-unavailable' ? 'No room with that code.' : 'Could not join: ' + e.type, true);
   });
 }
 function clientRecv(msg) {
   if (!msg || !msg.t) return;
+  if (net.qpCb && (msg.t === 'welcome' || msg.t === 'full')) { var qf = net.qpCb; net.qpCb = null; try { qf(msg.t === 'welcome'); } catch (e) {} }
   if (msg.t === 'cheat') { acShow(msg.why); return; }
   if (msg.t === 'authres' || msg.t === 'secres' || msg.t === 'deny' || msg.t === 'fx' || msg.t === 'kicked') { onOwnerMsg(msg); return; }
   if (msg.t === 'adme') { applyAdme(msg); return; }
@@ -3190,7 +3192,7 @@ function clientRecv(msg) {
   }
 }
 function leftRoom(silent) {
-  var was = net.role;
+  var was = net.role; pub.auto = false;
   if (pub.on || pub.reg) { pubStop(); pub.on = false; }
   if (net.peer) { try { net.peer.destroy(); } catch (e) {} }
   net.role = 'none'; net.peer = null; net.hostConn = null; net.conns = {}; net.roster = []; net.poses = {}; net.seen = {}; net.id = null; net.code = '';
@@ -3315,12 +3317,48 @@ function setPublic(on) {
 }
 var pubIv = setInterval(function () { if (pub.on && net.role === 'host') pubAnnounce(); else if (pub.on && net.role !== 'host') { pub.on = false; pubStop(); pubDom(); } }, 8000);
 if (pubIv && pubIv.unref) pubIv.unref();
+/* ---------- QUICK PLAY: the PUBLIC button joins any open public server (a different one if it is full), or opens a public one that starts by itself ---------- */
+var qp = { busy: false };
+function quickPlay() {
+  if (net.role !== 'none' || qp.busy || !netReady()) return;
+  qp.busy = true; setStatus('Finding a public server...');
+  function becomeHost() {
+    net.onHostOpen = function () { qp.busy = false; pub.auto = true; pub.autoT = 0; setPublic(true); setStatus('No open server, so you opened a public one. It starts by itself when others join.'); };
+    hostRoom(); setTimeout(function () { qp.busy = false; }, 12000);
+  }
+  function next(l, i) {
+    if (net.role !== 'none') { qp.busy = false; return; }
+    if (i >= l.length) { becomeHost(); return; }
+    setStatus('Joining public server ' + l[i].code + '...');
+    joinRoom(String(l[i].code), function (ok) { if (ok) qp.busy = false; else setTimeout(function () { next(l, i + 1); }, 150); });
+  }
+  function go(rooms) {
+    var l = (rooms || []).filter(function (r) { return r && /^\d{4}$/.test(String(r.code)) && r.n < r.max; });
+    l.sort(function (a, b) { return (a.game ? 1 : 0) - (b.game ? 1 : 0) || b.n - a.n; });
+    next(l, 0);
+  }
+  dirConnect(function (c, p) {
+    if (c === 'local') { dirPrune(); go(Object.keys(pub.rooms).map(function (k) { return pub.rooms[k]; })); return; }
+    if (!c) { becomeHost(); return; }
+    var to = setTimeout(function () { try { p.destroy(); } catch (x) {} go([]); }, 6000);
+    c.on('data', function (m) { if (m && m.t === 'rooms' && Array.isArray(m.rooms)) { clearTimeout(to); go(m.rooms.slice(0, 60)); try { p.destroy(); } catch (x) {} } });
+    c.send({ t: 'list' });
+  });
+}
+var qpIv = setInterval(function () {
+  if (!pub.auto || net.role !== 'host' || phase !== 'lobby') return;
+  if (net.roster.length < 2) { pub.autoT = 0; return; }
+  pub.autoT = (pub.autoT || 0) + 1; var left = 15 - pub.autoT;
+  if (left > 0) setStatus('Public server: starting in ' + left + 's (' + net.roster.length + ' players)');
+  else { pub.autoT = 0; try { pressButton('start'); } catch (e) {} }
+}, 1000);
+if (qpIv && qpIv.unref) qpIv.unref();
 function pubJoinSel() { var r = pub.list[pub.sel]; if (r) joinRoom(String(r.code)); else pubRefresh(); }
 var pubListEl = document.getElementById('pubList'), pubBtn = document.getElementById('uiPub'), browseBtn = document.getElementById('uiBrowse');
 function pubDom() {
   if (!pubListEl) return;
   var idle = net.role === 'none';
-  pubBtn.textContent = 'Public: ' + (pub.on ? 'On' : 'Off'); pubBtn.disabled = net.role !== 'host'; browseBtn.disabled = !idle;
+  pubBtn.textContent = idle ? 'Quick play (public)' : 'Public: ' + (pub.on ? 'On' : 'Off'); pubBtn.disabled = net.role === 'client'; browseBtn.disabled = !idle;
   pubListEl.hidden = !(pub.show && idle); pubListEl.textContent = '';
   if (pub.msg) { var p = document.createElement('p'); p.textContent = pub.msg; pubListEl.appendChild(p); }
   pub.list.forEach(function (r, i) {
@@ -3357,7 +3395,7 @@ function pressButton(id) {
   if (/^d\d$/.test(id)) { if (lobby.pad.length < 4) lobby.pad += id.charAt(1); drawTv(); }
   else if (id === 'del') { lobby.pad = lobby.pad.slice(0, -1); drawTv(); }
   else if (id === 'join') { if (!lobby.pad && pub.show && pub.list.length) pubJoinSel(); else joinRoom(lobby.pad); }
-  else if (id === 'pub') { if (net.role === 'host') setPublic(!pub.on); else setStatus('Open a room first, then make it public.', true); }
+  else if (id === 'pub') { if (net.role === 'host') setPublic(!pub.on); else if (net.role === 'none') quickPlay(); else setStatus('You are already in a room.', true); }
   else if (id === 'browse') { if (pub.show && pub.list.length > 1 && !pub.busy && net.role === 'none') { pub.sel = (pub.sel + 1) % pub.list.length; pubDom(); drawTv(); } else pubRefresh(); }
   else if (id.indexOf('shop') === 0 || id.indexOf('stand') === 0) shopPress(id);
   else if (id.indexOf('sp_') === 0) staffPress(id);
@@ -3386,7 +3424,7 @@ function pressButton(id) {
   }
 }
 ui.host.addEventListener('click', function () { pressButton('host'); });
-document.getElementById('uiPub').addEventListener('click', function () { setPublic(!pub.on); });
+document.getElementById('uiPub').addEventListener('click', function () { pressButton('pub'); });
 document.getElementById('uiBrowse').addEventListener('click', function () { pubRefresh(); });
 ui.solo.addEventListener('click', function () { pressButton('solo'); });
 ui.start.addEventListener('click', function () { pressButton('start'); });
