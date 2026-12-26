@@ -12,9 +12,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.7 }
       - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Backrooms2025.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Backrooms2025-Phone.apk && cp quest/build/outputs/apk/debug/quest-debug.apk Backrooms2025-Quest-VR.apk
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest Backrooms2025.apk --title "Backrooms 2025 APK" --notes "Tap Backrooms2025.apk to download"
+          gh release create latest Backrooms2025-Quest-VR.apk Backrooms2025-Phone.apk --title "Backrooms 2025 APK" --notes "Tap Backrooms2025.apk to download"
