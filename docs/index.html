@@ -115,6 +115,34 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 .mn-foot{position:fixed;left:0;right:0;bottom:10px;margin:0;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(201,189,130,.6);pointer-events:none}
 @media (max-width:820px){.mn{grid-template-columns:1fr;gap:24px;padding-top:64px;padding-bottom:24px}.mn-btns{max-width:none}.mn-foot{position:static;padding:0 16px 20px}}
 @media (prefers-reduced-motion:reduce){.mn-l1,.mn-l1::after,.mn-bg i{animation:none}}
+
+/* ---- splash + menu upgrade ---- */
+#splash{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f4e9a8;font-family:'IBM Plex Mono',monospace;text-align:center;transition:opacity .8s;cursor:pointer;overflow:hidden}
+#splash.out{opacity:0;pointer-events:none}
+#splash::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0,rgba(0,0,0,.35) 1px,transparent 1px,transparent 3px);pointer-events:none}
+.sp-shield{width:86px;height:100px;opacity:0;animation:spin1 .9s .3s forwards,spfl 3s 1.2s infinite}
+.sp-l1{margin:18px 0 0;font-size:13px;letter-spacing:.5em;color:#9a8e5a;opacity:0;animation:spin1 .8s .8s forwards}
+.sp-l2{margin:6px 0 0;font:700 clamp(34px,8vw,76px)/1 Oswald,Impact,sans-serif;letter-spacing:.14em;text-shadow:0 0 24px rgba(255,207,90,.45),2px 0 0 rgba(255,60,40,.5),-2px 0 0 rgba(60,200,255,.35);opacity:0;animation:spin1 .8s 1.2s forwards,spgl 4s 2s infinite}
+.sp-l3{margin:34px 0 0;font-size:12px;letter-spacing:.4em;color:#c9bd82;opacity:0;animation:spin1 .8s 2.3s forwards}
+.sp-skip{position:absolute;bottom:18px;font-size:11px;letter-spacing:.3em;color:#6a6240;animation:spfl 2s infinite}
+@keyframes spin1{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spfl{0%,90%,100%{opacity:1}92%{opacity:.4}95%{opacity:.9}}
+@keyframes spgl{0%,93%,100%{transform:none}94%{transform:translate(5px,0)}96%{transform:translate(-4px,1px)}}
+.mn-hall{position:absolute;inset:0;perspective:360px;perspective-origin:50% 46%;opacity:.7}
+.mn-hall b{position:absolute;left:-60%;width:220%;height:150%}
+.mn-hall .fl{top:46%;transform-origin:50% 0;transform:rotateX(80deg);background:repeating-linear-gradient(90deg,rgba(255,220,110,.10) 0 2px,transparent 2px 110px),repeating-linear-gradient(0deg,rgba(255,220,110,.16) 0 2px,transparent 2px 110px),linear-gradient(#4a4218,#120f06);animation:mnfwd 2.6s linear infinite}
+.mn-hall .ce{bottom:54%;transform-origin:50% 100%;transform:rotateX(-80deg);background:repeating-linear-gradient(0deg,rgba(255,250,200,.55) 0 18px,transparent 18px 110px),repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 110px),linear-gradient(#1a160a,#3a3414);animation:mnfwd2 2.6s linear infinite}
+.mn-hall span{position:absolute;inset:0;background:radial-gradient(ellipse 18% 24% at 50% 46%,rgba(255,236,150,.35),transparent 70%),radial-gradient(ellipse at 50% 46%,transparent 25%,rgba(5,4,1,.85) 90%);animation:mnfl 6s infinite}
+@keyframes mnfwd{to{background-position:0 0,0 110px,0 0}}
+@keyframes mnfwd2{to{background-position:0 110px,0 0,0 0}}
+.mn-in .mn-eye{animation:mnup .6s both}
+.mn-in .mn-title{animation:mnslam .7s .1s both}
+.mn-in .mn-lead{animation:mnup .6s .3s both}
+.mn-in .mn-b{animation:mnup .5s both}.mn-in .mn-b:nth-child(1){animation-delay:.45s}.mn-in .mn-b:nth-child(2){animation-delay:.55s}.mn-in .mn-b:nth-child(3){animation-delay:.65s}.mn-in .mn-b:nth-child(4){animation-delay:.75s}
+.mn-in .mn-side{animation:mnup .7s .6s both}
+@keyframes mnup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mnslam{0%{opacity:0;transform:scale(1.5)}60%{opacity:1;transform:scale(.97)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.mn-hall b,.mn-hall span,.sp-shield,.sp-l2{animation:none}}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%);mix-blend-mode:multiply}
 #scan{position:fixed;inset:0;pointer-events:none;z-index:2;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0,rgba(0,0,0,.12) 1px,transparent 1px,transparent 3px);opacity:.5}
 #recTxt{position:fixed;right:14px;bottom:12px;z-index:3;pointer-events:none;font:500 13px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#f4e9a8;text-shadow:0 0 6px rgba(255,200,80,.6),1px 0 0 rgba(255,40,40,.5),-1px 0 0 rgba(40,200,255,.5)}
@@ -147,8 +175,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
   <p id="lobbyStatus"></p>
 </div>
 
+<div id="splash"><svg class="sp-shield" viewBox="0 0 86 100"><path d="M43 4 L80 18 V50 C80 74 62 90 43 97 C24 90 6 74 6 50 V18 Z" fill="none" stroke="#f4e9a8" stroke-width="4"/><path d="M43 20 L66 29 V50 C66 64 55 75 43 80 C31 75 20 64 20 50 V29 Z" fill="rgba(244,233,168,.14)" stroke="#9a8e5a" stroke-width="2"/><rect x="36" y="38" width="14" height="22" fill="#f4e9a8"/><circle cx="43" cy="34" r="6" fill="#f4e9a8"/></svg><p class="sp-l1">PROTECTED BY</p><p class="sp-l2">PEER GUN</p><p class="sp-l3">MOONY6HP PRESENTS</p><p class="sp-skip">TAP TO SKIP</p></div>
+<script>(function(){var s=document.getElementById('splash'),d=false;function end(){if(d)return;d=true;s.classList.add('out');var i=document.getElementById('intro');if(i)i.classList.add('mn-in');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},900);}s.addEventListener('pointerdown',end);window.addEventListener('keydown',end);setTimeout(end,5200);})();</script>
 <div id="intro">
-  <div class="mn-bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="mn-bg" aria-hidden="true"><div class="mn-hall"><b class="fl"></b><b class="ce"></b><span></span></div><i></i><i></i><i></i><i></i><i></i></div>
   <main class="mn">
     <section class="mn-main">
       <p class="mn-eye"><span>LEVEL 0</span> a series by moony6hp</p>
