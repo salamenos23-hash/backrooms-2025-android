@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.moony6hp.threshold'
+    compileSdk 34
+    defaultConfig { applicationId 'com.moony6hp.threshold'; minSdk 24; targetSdk 32; versionCode 1; versionName '1.0' }
+    signingConfigs { fixed { storeFile file('../threshold.keystore'); storePassword 'threshold'; keyAlias 'threshold'; keyPassword 'threshold' } }
+    buildTypes { debug { signingConfig signingConfigs.fixed } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

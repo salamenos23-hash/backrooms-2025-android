@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">BACKROOMS 2025</string>
+    <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://salamenos23-hash.github.io\"}}]</string>
+</resources>
