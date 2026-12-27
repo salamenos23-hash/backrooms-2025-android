@@ -216,6 +216,7 @@ function draw(){
   requestAnimationFrame(draw);
 }
 draw();
+try{ var app=(window.matchMedia&&(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches))||/^android-app:/.test(document.referrer); if(app){ document.querySelector('#thr .t3').textContent='PUT ON YOUR HEADSET - TAP TO ENTER'; document.documentElement.classList.add('asapp'); } }catch(e){}
 document.getElementById('thrBtn').addEventListener('click',function(){
   var v=document.getElementById('btnVR'),d=document.getElementById('btnDesk');
   thr.style.display='none';

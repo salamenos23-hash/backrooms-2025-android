@@ -1,3 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#3a3414"><link rel="icon" href="icon-192.png"><style>html,body{margin:0;background:#000;color:#eee}</style></head><body>
 <title>BACKROOMŠ 2025</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="claude:search" content="A first-person horror exploration game in the style of the Backrooms, playable in a desktop browser or a VR headset. You wander yellow office halls, flooded pools, hotels and a huge open dreamscape while monsters hunt you, with optional online rooms. Also known as Backrooms XR, liminal space horror or a WebXR survival game.">
@@ -176,6 +177,56 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 
 <div id="splash"><svg class="sp-shield" viewBox="0 0 86 100"><path d="M43 4 L80 18 V50 C80 74 62 90 43 97 C24 90 6 74 6 50 V18 Z" fill="none" stroke="#f4e9a8" stroke-width="4"/><path d="M43 20 L66 29 V50 C66 64 55 75 43 80 C31 75 20 64 20 50 V29 Z" fill="rgba(244,233,168,.14)" stroke="#9a8e5a" stroke-width="2"/><rect x="36" y="38" width="14" height="22" fill="#f4e9a8"/><circle cx="43" cy="34" r="6" fill="#f4e9a8"/></svg><p class="sp-l1">PROTECTED BY</p><p class="sp-l2">PEER GUN</p><p class="sp-l3">MOONY6HP PRESENTS</p><p class="sp-skip">TAP TO SKIP</p></div>
 <script>(function(){var s=document.getElementById('splash'),d=false;function end(){if(d)return;d=true;s.classList.add('out');var i=document.getElementById('intro');if(i)i.classList.add('mn-in');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},900);}s.addEventListener('pointerdown',end);window.addEventListener('keydown',end);setTimeout(end,5200);})();</script>
+<style>
+#thr{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-family:'IBM Plex Mono',monospace;text-align:center}
+#thr canvas{position:absolute;inset:0;width:100%;height:100%}
+#thr .t1{position:relative;margin:0 0 6px;font-size:12px;letter-spacing:.6em;color:#7a1a14;text-shadow:0 0 10px #400}
+#thr .t2{position:relative;margin:0 0 46px;font:700 clamp(30px,7vw,72px)/1 Oswald,Impact,sans-serif;letter-spacing:.2em;color:#a8201a;text-shadow:0 0 30px rgba(190,20,10,.55),2px 0 0 rgba(40,0,0,.9);animation:thf 5s infinite}
+#thr button{position:relative;padding:18px 54px;background:rgba(10,0,0,.55);color:#e8c8c0;border:1px solid #8a1a12;font:700 clamp(16px,3vw,24px) 'IBM Plex Mono',monospace;letter-spacing:.35em;cursor:pointer;animation:thp 2.6s infinite;text-transform:uppercase}
+#thr button:hover{background:#4a0a06;color:#fff;box-shadow:0 0 40px rgba(220,30,20,.6)}
+#thr .t3{position:relative;margin:22px 0 0;font-size:11px;letter-spacing:.3em;color:#4a3430}
+@keyframes thf{0%,90%,100%{opacity:1}92%{opacity:.35}95%{opacity:.9}97%{opacity:.5}}
+@keyframes thp{0%,100%{box-shadow:0 0 8px rgba(160,20,10,.4)}50%{box-shadow:0 0 30px rgba(200,20,10,.7)}}
+</style><div id="thr"><canvas id="thrc"></canvas><p class="t1">DO NOT LOOK BACK</p><p class="t2">BACKROOMS 2025</p><button id="thrBtn" type="button">Enter Threshold</button><p class="t3">HEADSET RECOMMENDED</p></div>
+<script>(function(){
+var thr=document.getElementById('thr'),cv=document.getElementById('thrc'),g=cv.getContext('2d'),W=0,H=0,t0=performance.now(),fl=0;
+function rs(){W=cv.width=Math.max(320,window.innerWidth>>1);H=cv.height=Math.max(240,window.innerHeight>>1);}rs();window.addEventListener('resize',rs);
+function figure(p,glitch){
+  var cx=W*0.5+Math.sin(p*9)*W*0.004, base=H*0.92, sc=H*(0.16+p*0.78), hx=cx+(glitch?(Math.random()-0.5)*W*0.03:0);
+  var gl=g.createRadialGradient(cx,base-sc*0.55,sc*0.05,cx,base-sc*0.55,sc*1.1); gl.addColorStop(0,'rgba(120,16,10,'+(0.35+p*0.3)+')'); gl.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gl; g.fillRect(0,0,W,H);
+  g.fillStyle='#030000';
+  g.beginPath(); g.moveTo(hx-sc*0.14,base); g.lineTo(hx-sc*0.11,base-sc*0.5); g.lineTo(hx-sc*0.2,base-sc*0.62); g.lineTo(hx-sc*0.04,base-sc*0.68); g.lineTo(hx+sc*0.04,base-sc*0.68); g.lineTo(hx+sc*0.2,base-sc*0.62); g.lineTo(hx+sc*0.11,base-sc*0.5); g.lineTo(hx+sc*0.14,base); g.closePath(); g.fill();
+  g.strokeStyle='#030000'; g.lineWidth=Math.max(1,sc*0.018); g.beginPath(); g.moveTo(hx,base-sc*0.66); g.lineTo(hx+sc*0.02,base-sc*0.95); g.stroke();
+  g.lineWidth=Math.max(1,sc*0.022); g.beginPath(); g.moveTo(hx-sc*0.19,base-sc*0.62); g.lineTo(hx-sc*0.3,base-sc*0.25); g.lineTo(hx-sc*0.27,base-sc*0.02); g.moveTo(hx+sc*0.19,base-sc*0.62); g.lineTo(hx+sc*0.3,base-sc*0.25); g.lineTo(hx+sc*0.27,base-sc*0.02); g.stroke();
+  g.beginPath(); g.ellipse(hx+sc*0.02,base-sc*1.0,sc*0.07,sc*0.11,0.15,0,7); g.fill();
+  if(Math.random()<0.55||p>0.8){ g.fillStyle='rgba(255,240,230,'+(0.55+Math.random()*0.4)+')'; g.fillRect(hx-sc*0.022,base-sc*1.02,sc*0.02,sc*0.012); g.fillRect(hx+sc*0.034,base-sc*1.02,sc*0.02,sc*0.012); }
+}
+function draw(){
+  if(thr.style.display==='none'){requestAnimationFrame(draw);return;}
+  var now=(performance.now()-t0)/1000, cyc=18, p=(now%cyc)/cyc, glitch=false;
+  g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(0,0,W,H);
+  for(var i=0;i<5;i++){ var fx=W*(0.5+0.45*Math.sin(now*0.11*(i+1)+i*2)), fy=H*(0.55+0.3*Math.cos(now*0.08*(i+2)+i)), r=W*(0.28+0.1*Math.sin(now*0.3+i)); var f=g.createRadialGradient(fx,fy,0,fx,fy,r); f.addColorStop(0,'rgba(70,6,4,.20)'); f.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=f; g.fillRect(0,0,W,H); }
+  var q=p; if(p>0.96){ glitch=true; }
+  figure(Math.pow(q,1.6),glitch||Math.random()<0.02);
+  if(p>0.975&&p<0.985){ fl=1; }
+  if(fl>0){ g.fillStyle='rgba(255,235,225,'+fl*0.9+')'; g.fillRect(0,0,W,H); fl-=0.2; }
+  for(i=0;i<260;i++){ g.fillStyle='rgba(200,180,170,'+(Math.random()*0.08)+')'; g.fillRect(Math.random()*W,Math.random()*H,1+(Math.random()<0.1?2:0),1); }
+  g.fillStyle='rgba(0,0,0,.18)'; for(i=0;i<H;i+=3) g.fillRect(0,i,W,1);
+  var v=g.createRadialGradient(W/2,H/2,H*0.25,W/2,H/2,H*0.95); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.85)'); g.fillStyle=v; g.fillRect(0,0,W,H);
+  requestAnimationFrame(draw);
+}
+draw();
+try{ var app=(window.matchMedia&&(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches))||/^android-app:/.test(document.referrer); if(app){ document.querySelector('#thr .t3').textContent='PUT ON YOUR HEADSET - TAP TO ENTER'; document.documentElement.classList.add('asapp'); } }catch(e){}
+document.getElementById('thrBtn').addEventListener('click',function(){
+  var v=document.getElementById('btnVR'),d=document.getElementById('btnDesk');
+  thr.style.display='none';
+  try{ if(navigator.xr&&v&&!v.disabled){ v.click(); } else if(d){ d.click(); } }catch(e){ thr.style.display='flex'; }
+});
+window.addEventListener('load',function(){
+  var it=document.getElementById('intro'); if(!it||!window.MutationObserver) return;
+  new MutationObserver(function(){ thr.style.display=it.hidden?'none':'flex'; }).observe(it,{attributes:true,attributeFilter:['hidden']});
+});
+})();</script>
 <div id="intro">
   <div class="mn-bg" aria-hidden="true"><div class="mn-hall"><b class="fl"></b><b class="ce"></b><span></span></div><i></i><i></i><i></i><i></i><i></i></div>
   <main class="mn">
@@ -7820,3 +7871,6 @@ refreshUI();
 renderer.setAnimationLoop(frame);
 })();
 </script>
+
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body></html>
