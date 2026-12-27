@@ -1111,7 +1111,7 @@ function pstReload() { if (pst.reload > 0 || pst.ammo >= pst.max) return; pst.re
 function pistolFire(o, d) {
   if (!pstCan() || pst.cool > 0 || pst.reload > 0) return;
   if (pst.ammo <= 0) { pstReload(); return; }
-  pst.cool = 0.2; pst.ammo--; pst.rec = 1; pst.flash = 0.05;
+  pst.cool = 0.2; if (!pst.inf) pst.ammo--; pst.rec = 1; pst.flash = 0.05;
   try { wNoise(0.12, 2600, 0.55, 0, 'highpass'); wTone(120, 0.18, 'square', 0.3, 0, 50); wTone(900, 0.05, 'sawtooth', 0.12, 0, 200); } catch (e) {}
   try { for (var n = 0; n < 2; n++) { var s2 = ctrls[n].userData.src; if (mode === 'xr' && s2 && s2.handedness === 'right' && s2.gamepad && s2.gamepad.hapticActuators && s2.gamepad.hapticActuators[0]) s2.gamepad.hapticActuators[0].pulse(0.8, 60); } } catch (e) {}
   /* how far does the bullet fly before a wall: binary search with the same wall test the monster uses */
@@ -1309,6 +1309,101 @@ function punishUpdate(dt) {
   }
   pun.faces.forEach(function (f) { if (f.material.opacity > 0) { f.userData.life -= dt; if (f.userData.life <= 0) f.material.opacity = 0; } });
 }
+/* ====================================================================================================
+   TROLLING TAB (owner panel, page 9): pranks the owner can run on one player or on everyone else.
+   Everything is temporary and local to the victim, except PUNISH which sends them to the labyrinth. RELEASE frees them.
+   ==================================================================================================== */
+var trollFl = 0, tr = { on: false, k: '', t: 0, dur: 0, cv: null, el: null, plane: null, tex: null, clear: false };
+var TROLLS = [
+  { k: 'punish', n: 'PUNISH: FACE, ROBOT VOICE, NO EXIT MAP' }, { k: 'release', n: 'RELEASE PUNISHED PLAYERS' },
+  { k: 'fakecheat', n: 'FAKE CHEATING DETECTED SCREEN' }, { k: 'jump', n: 'JUMPSCARE FACE' },
+  { k: 'voice', n: 'ROBOT VOICE: I CAN SEE YOU' }, { k: 'whisper', n: 'CREEPY WHISPERS' },
+  { k: 'behind', n: 'FOOTSTEPS BEHIND YOU' }, { k: 'knock', n: 'THREE KNOCKS' },
+  { k: 'scream', n: 'MONSTER SCREAM' }, { k: 'heart', n: 'HEARTBEAT (15 SECONDS)' },
+  { k: 'flicker', n: 'LIGHT FLICKER STORM (12 SECONDS)' }, { k: 'redalert', n: 'RED ALERT STROBE' },
+  { k: 'fakeban', n: 'FAKE BAN SCREEN (JOKE)' }, { k: 'fakelag', n: 'FAKE DISCONNECT SCREEN' },
+  { k: 'fakecrash', n: 'FAKE NOT RESPONDING SCREEN' }, { k: 'fakeupdate', n: 'FAKE UPDATE SCREEN' },
+  { k: 'static', n: 'TV STATIC, NO SIGNAL' }, { k: 'honk', n: 'AIR HORN BLAST' },
+  { k: 'flashbang', n: 'FLASHBANG' }, { k: 'blind', n: 'BLINDING FOG (8 SECONDS)' },
+  { k: 'launch', n: 'LAUNCH INTO THE AIR' }, { k: 'chatter', n: 'DEAD RADIO CHATTER' }
+];
+function trTone(a, b, tp, v) { try { wTone(a, b, tp, v, 0); } catch (e) {} }
+function trStop() {
+  try { if (tr.el && tr.el.parentNode) tr.el.parentNode.removeChild(tr.el); if (tr.plane) camera.remove(tr.plane); } catch (e) {}
+  tr.on = false; tr.el = null; tr.plane = null; tr.k = '';
+}
+function trScreen(k, dur, clear) {
+  trStop(); tr.on = true; tr.k = k; tr.t = 0; tr.dur = dur; tr.clear = !!clear;
+  try {
+    tr.cv = document.createElement('canvas'); tr.cv.width = 1024; tr.cv.height = 576;
+    var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:330;pointer-events:none;background:transparent';
+    tr.cv.style.cssText = 'width:100vw;height:100vh;object-fit:cover'; d.appendChild(tr.cv); document.body.appendChild(d); tr.el = d;
+    tr.tex = new THREE.CanvasTexture(tr.cv);
+    tr.plane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.84), new THREE.MeshBasicMaterial({ map: tr.tex, transparent: true, depthTest: false, depthWrite: false }));
+    tr.plane.position.set(0, 0, -0.8); tr.plane.renderOrder = 1190; tr.plane.frustumCulled = false; camera.add(tr.plane);
+  } catch (e) {}
+}
+function trDraw() {
+  var g = tr.cv.getContext('2d'), w = 1024, h = 576, t = tr.t, f = t / tr.dur, i, k = tr.k;
+  g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (k === 'ban') {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    if (f < 0.72) { g.fillStyle = '#ff1a0e'; g.font = '700 80px Oswald, Impact, sans-serif'; g.fillText('YOU HAVE BEEN BANNED', w / 2, h / 2 - 30); g.fillStyle = '#d8c8c0'; g.font = '500 28px IBM Plex Mono, monospace'; g.fillText('REASON: BAD VIBES', w / 2, h / 2 + 50); }
+    else { g.fillStyle = '#fff'; g.font = '700 70px Oswald, Impact, sans-serif'; g.fillText('just kidding :)', w / 2, h / 2); }
+  } else if (k === 'lag') {
+    g.fillStyle = '#101214'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ddd'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2 - 40, 50, t * 6, t * 6 + 4.2); g.stroke();
+    g.fillStyle = '#eee'; g.font = '700 48px IBM Plex Mono, monospace'; g.fillText('CONNECTION LOST', w / 2, h / 2 + 60); g.fillStyle = '#999'; g.font = '500 26px IBM Plex Mono, monospace'; g.fillText('Reconnecting... attempt ' + (1 + Math.floor(f * 9)) + ' of 10', w / 2, h / 2 + 110);
+  } else if (k === 'crash') {
+    g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a3f8f'; g.fillRect(0, 0, w, 52); g.fillStyle = '#fff'; g.font = '600 26px Arial, sans-serif'; g.textAlign = 'left'; g.fillText('Backrooms XR', 20, 27);
+    g.fillStyle = '#111'; g.font = '500 34px Arial, sans-serif'; g.fillText('Backrooms XR is not responding', 60, h / 2 - 30); g.font = '400 24px Arial, sans-serif'; g.fillStyle = '#444'; g.fillText('Waiting for the program to respond...', 60, h / 2 + 24);
+    g.fillStyle = '#2a8a2a'; g.fillRect(60, h / 2 + 70, 600, 26); g.fillStyle = '#6ad06a'; g.fillRect(60, h / 2 + 70, 100 + ((t * 120) % 500), 26);
+  } else if (k === 'update') {
+    g.fillStyle = '#0a4ea3'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '500 54px Arial, sans-serif'; g.fillText('Working on updates', w / 2, h / 2 - 50); g.font = '700 90px Arial, sans-serif'; g.fillText(Math.min(99, Math.floor(f * 100)) + '%', w / 2, h / 2 + 50);
+    g.font = '400 28px Arial, sans-serif'; g.fillText("Don't turn off your headset", w / 2, h / 2 + 140);
+  } else if (k === 'static') {
+    for (i = 0; i < 1800; i++) { var v = Math.floor(Math.random() * 255); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 40, 3); }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(w / 2 - 230, h / 2 - 50, 460, 100); g.fillStyle = '#fff'; g.font = '700 54px IBM Plex Mono, monospace'; g.fillText('NO SIGNAL', w / 2, h / 2);
+  } else if (k === 'alert') {
+    var on = Math.floor(t * 6) % 2 === 0; g.fillStyle = on ? 'rgba(255,0,0,.45)' : 'rgba(80,0,0,.3)'; g.fillRect(0, 0, w, h);
+    if (on) { g.fillStyle = '#fff'; g.font = '700 90px Oswald, Impact, sans-serif'; g.fillText('WARNING', w / 2, h / 2); }
+  } else if (k === 'jump') {
+    var inv = Math.floor(t * 14) % 2 === 0; g.fillStyle = inv ? '#fff' : '#000'; g.fillRect(0, 0, w, h);
+    if (tr.img && tr.img.complete && tr.img.naturalWidth) { var s2 = 1 + Math.min(1, t * 4) * 1.3, ih = h * s2, iw = ih * tr.img.naturalWidth / tr.img.naturalHeight; g.imageSmoothingEnabled = false; if (!inv) g.filter = 'invert(1)'; g.drawImage(tr.img, (w - iw) / 2 + (Math.random() - 0.5) * 40, (h - ih) / 2 + h * 0.1 + (Math.random() - 0.5) * 30, iw, ih); g.filter = 'none'; }
+    if (Math.random() < 0.3) { g.fillStyle = 'rgba(255,0,0,.4)'; g.fillRect(0, 0, w, h); }
+  }
+}
+function trollRun(k) {
+  var i, lines;
+  if (k === 'punish') { punishStart(false); return; }
+  if (k === 'release') { var was = pun.on; punishEnd(); if (was) { try { respawn(); } catch (e) {} } hudMsg = 'RELEASED'; hudMsgT = 2; return; }
+  if (k === 'fakecheat') { ac.test = true; acShow('CHEATING (JOKE)'); return; }
+  if (k === 'jump') { try { tr.img = new Image(); tr.img.src = PUN_IMG; } catch (e) {} trScreen('jump', 1.6); try { wNoise(0.9, 4000, 0.6, 0, 'highpass'); wTone(80, 1.2, 'square', 0.35, 0); wTone(2600, 0.5, 'sawtooth', 0.22, 0, 900); } catch (e) {} return; }
+  if (k === 'voice') { lines = ['I can see you.', 'Do not turn around.', 'You are not alone.', 'Look behind you.']; punSay(lines[Math.floor(Math.random() * lines.length)], true); trTone(55, 2, 'sawtooth', 0.2); return; }
+  if (k === 'whisper') { punSay('They know your name.', false); setTimeout(function () { punSay('Stay.', false); }, 2500); try { wNoise(3, 500, 0.2, 0, 'lowpass'); } catch (e) {} return; }
+  if (k === 'behind') { hudMsg = 'DO NOT TURN AROUND'; hudMsgT = 4; for (i = 0; i < 8; i++) (function (n) { setTimeout(function () { try { thudSound(0.2 + n * 0.1); wNoise(0.08, 300, 0.1 + n * 0.04, 0, 'lowpass'); } catch (e) {} }, n * 520); })(i); setTimeout(function () { try { wNoise(1, 900, 0.4, 0, 'highpass'); } catch (e) {} }, 4300); return; }
+  if (k === 'knock') { for (i = 0; i < 3; i++) setTimeout(function () { try { thudSound(0.9); } catch (e) {} }, i * 600); return; }
+  if (k === 'scream') { try { wNoise(1.6, 3000, 0.6, 0, 'highpass'); wTone(700, 1.4, 'sawtooth', 0.3, 0, 2200); wTone(350, 1.4, 'sawtooth', 0.25, 0, 1500); } catch (e) {} doFlash(0x550000); return; }
+  if (k === 'heart') { for (i = 0; i < 17; i++) (function (n) { setTimeout(function () { try { wTone(50, 0.16, 'sine', 0.55, 0); setTimeout(function () { wTone(46, 0.14, 'sine', 0.4, 0); }, 190); } catch (e) {} }, n * 900); })(i); hudMsg = 'YOUR HEART IS RACING'; hudMsgT = 3; return; }
+  if (k === 'flicker') { trollFl = 12; return; }
+  if (k === 'redalert') { trScreen('alert', 6, true); for (i = 0; i < 6; i++) setTimeout(function () { trTone(880, 0.25, 'square', 0.18); setTimeout(function () { trTone(660, 0.25, 'square', 0.18); }, 250); }, i * 1000); return; }
+  if (k === 'fakeban') { trScreen('ban', 6); hudMsg = 'YOU HAVE BEEN BANNED'; hudMsgT = 4; trTone(90, 2, 'square', 0.25); return; }
+  if (k === 'fakelag') { trScreen('lag', 6); return; }
+  if (k === 'fakecrash') { trScreen('crash', 5); return; }
+  if (k === 'fakeupdate') { trScreen('update', 8); return; }
+  if (k === 'static') { trScreen('static', 6, true); try { wNoise(6, 2500, 0.3, 0, 'highpass'); } catch (e) {} return; }
+  if (k === 'honk') { for (i = 0; i < 3; i++) setTimeout(function () { trTone(440, 0.5, 'sawtooth', 0.4); trTone(554, 0.5, 'sawtooth', 0.35); }, i * 450); return; }
+  if (k === 'flashbang') { doFlash(0xffffff); try { wNoise(0.3, 4000, 0.7, 0, 'highpass'); wTone(3200, 2.5, 'sine', 0.22, 0); } catch (e) {} return; }
+  if (k === 'blind') { blackT = 8; applyRP(); hudMsg = 'CANNOT SEE'; hudMsgT = 2; return; }
+  if (k === 'launch') { vel.y = 9; vel.x += (Math.random() - 0.5) * 3; vel.z += (Math.random() - 0.5) * 3; hudMsg = 'LAUNCHED'; hudMsgT = 1.5; return; }
+  if (k === 'chatter') { for (i = 0; i < 6; i++) setTimeout(function () { try { wNoise(0.25 + Math.random() * 0.4, 1200 + Math.random() * 2500, 0.2, 0, 'bandpass'); } catch (e) {} }, i * 700 + Math.random() * 300); punSay('Is anyone there.', false); return; }
+}
+function trollUpdate(dt) {
+  if (trollFl > 0) trollFl = Math.max(0, trollFl - dt);
+  if (!tr.on) return;
+  tr.t += dt; if (tr.t >= tr.dur) { trStop(); return; }
+  try { trDraw(); if (tr.tex) tr.tex.needsUpdate = true; } catch (e) {}
+}
+function trollClear() { try { trStop(); trollFl = 0; } catch (e) {} }
 function staffOpenPage(pg) {
   if (!isOwner()) { ownerNote('Owner access required.'); return; }
   op.menu = false; op.open = true; op.page = pg; if (mode === 'xr') placePanel(); opRefresh();
@@ -4120,7 +4215,7 @@ function pageItems() {
     it.push({ label: 'BACK', kind: 'back', act: function () { op.page = 'menu'; opRefresh(); } });
   } else if (p === 'main') {
     op.title = 'OWNER PANEL'; op.sub = 'BACKROOMŠ 2025 // ADMINISTRATION';
-    it = [go('1  PLAYER COSMETICS', 'cos'), go('2  CHANGE PLAYER MODEL', 'model'), go('3  SPECIAL TOOLS', 'tools'), go('4  PLAYER MODERATION', 'mod'), go('5  ROOM POWERS', 'room'), go('6  MONSTER CONTROL', 'mon'), go('7  TELEPORT AND ANNOUNCE', 'tp'), go('8  OWNER SETTINGS', 'set'),
+    it = [go('1  PLAYER COSMETICS', 'cos'), go('2  CHANGE PLAYER MODEL', 'model'), go('3  SPECIAL TOOLS', 'tools'), go('4  PLAYER MODERATION', 'mod'), go('5  ROOM POWERS', 'room'), go('6  MONSTER CONTROL', 'mon'), go('7  TELEPORT AND ANNOUNCE', 'tp'), go('8  OWNER SETTINGS', 'set'), go('9  TROLLING', 'troll'),
       { label: 'CLOSE PANEL', kind: 'back', act: function () { op.open = false; opRefresh(); } }];
   } else if (p === 'cos') {
     op.title = 'PLAYER COSMETICS'; op.sub = 'ROLE HATS ARE SYNCED TO EVERY PLAYER';
@@ -4135,6 +4230,8 @@ function pageItems() {
     op.title = 'SPECIAL TOOLS'; op.sub = 'GALAXY GUN / KICK HAMMER: TRIGGER OR F.  SOVEREIGN: Z/X LASERS, G RIPS A HEAD';
     it.push({ label: 'GALAXY GUN', right: cos.gun ? 'EQUIPPED' : 'EQUIP', kind: cos.gun ? 'on' : '', act: function () { requestCos({ gun: !cos.gun }); } });
     it.push({ label: 'IRON SOVEREIGN', right: cos.model === 'sovereign' ? 'ACTIVE' : 'BECOME', kind: cos.model === 'sovereign' ? 'on' : '', act: function () { requestCos({ model: cos.model === 'sovereign' ? 'hazmat' : 'sovereign' }); } });
+    it.push({ label: 'GIVE ME 100 COINS', act: function () { shop.coins += 100; shopSave(); ownerNote('+100 coins. You have ' + shop.coins + '.'); } });
+    it.push({ label: 'INFINITE PISTOL AMMO', right: pst.inf ? 'ON' : 'OFF', kind: pst.inf ? 'on' : '', act: function () { pst.inf = !pst.inf; pst.ammo = pst.max; opRefresh(); } });
     it.push({ label: 'KICK HAMMER', right: ham.on ? 'EQUIPPED' : 'EQUIP', kind: ham.on ? 'on' : '', act: function () { hamToggle(); opRefresh(); } });
     it.push({ label: 'X / A: LASERS   GRIP: GRAB + RIP HEAD', kind: 'dim', act: function () {} });
     it.push(back);
@@ -4164,12 +4261,22 @@ function pageItems() {
     it.push({ label: 'TEST PUNISHMENT MAP', right: 'PREVIEW', act: function () { op.open = false; op.menu = false; opRefresh(); punishStart(true); } });
     it.push({ label: 'TEST ANTI-CHEAT SCREEN', right: 'PREVIEW', act: function () { op.open = false; op.menu = false; opRefresh(); ac.test = true; acShow('TEST (OWNER PANEL)'); } });
     it.push(back);
+  } else if (p === 'troll') {
+    var tAll = !!op.trollAll, tgt = tAll ? 'everyone else' : (op.target && rosterById(op.target) ? slotLabel(op.target) : (net.role === 'none' ? 'yourself (test)' : 'nobody yet'));
+    op.title = 'TROLLING'; op.sub = 'TARGET: ' + tgt.toUpperCase() + '.  ALL OF THIS IS TEMPORARY EXCEPT PUNISH.';
+    it.push({ label: 'TARGET: ALL OTHER PLAYERS', right: tAll ? 'ON' : 'OFF', kind: tAll ? 'on' : '', act: function () { op.trollAll = !op.trollAll; opRefresh(); } });
+    net.roster.filter(function (r) { return r.id !== net.id; }).slice(0, 6).forEach(function (r) {
+      it.push({ label: 'PICK ' + slotLabel(r.id) + '  ' + (COLOR_NAMES[COLORS.indexOf(r.color)] || ''), right: (!tAll && op.target === r.id) ? 'TARGET' : '', kind: (!tAll && op.target === r.id) ? 'on' : '', act: function () { op.target = r.id; op.trollAll = false; opRefresh(); } });
+    });
+    TROLLS.forEach(function (q) { it.push({ label: q.n, kind: q.k === 'punish' ? 'danger' : '', act: function () { adm('troll', { k: q.k, target: op.trollAll ? 'ALL' : (net.role === 'none' ? 'solo' : op.target) }); } }); });
+    it.push(back);
   } else if (p === 'lvl') {
     op.title = 'JUMP TO A LEVEL'; op.sub = 'THE RUN MUST BE IN PROGRESS.';
     LEVELS.forEach(function (l, i) { it.push({ label: l.name + '  ' + l.sub, right: (run - 1) % LEVELS.length === i ? 'HERE' : '', kind: (run - 1) % LEVELS.length === i ? 'on' : '', act: function () { adm('goto', { i: i }); } }); });
     it.push({ label: 'BACK', kind: 'back', act: function () { op.page = 'room'; opRefresh(); } });
   } else if (p === 'mon') {
     op.title = 'MONSTER CONTROL'; op.sub = 'ESCAPE MODE. IN BE-THE-MONSTER THE MONSTER IS A PLAYER.';
+    it.push({ label: 'STUN THE MONSTER (10 SECONDS)', act: function () { adm('monstun'); } });
     it.push({ label: 'FREEZE THE MONSTER', right: rp.freeze ? 'FROZEN' : 'OFF', kind: rp.freeze ? 'on' : '', act: function () { adm('monfreeze'); } });
     it.push({ label: 'MONSTER SPEED', right: 'x' + rp.mul, kind: rp.mul !== 1 ? 'on' : '', act: function () { adm('monspeed'); } });
     it.push({ label: 'GIANT MONSTER', right: rp.big ? 'ON' : 'OFF', kind: rp.big ? 'on' : '', act: function () { adm('monbig'); } });
@@ -6169,6 +6276,7 @@ function applyAdme(m) {
   else if (m.a === 'launch') { vel.y = 9; vel.x += (Math.random() - 0.5) * 3; vel.z += (Math.random() - 0.5) * 3; hudMsg = 'LAUNCHED'; hudMsgT = 1.5; }
   else if (m.a === 'blackout') { blackT = 8; applyRP(); hudMsg = 'BLACKOUT'; hudMsgT = 2; }
   else if (m.a === 'tp' && isFinite(m.x) && isFinite(m.z)) tpMe(+m.x, +m.z);
+  else if (m.a === 'troll') trollRun(String(m.k));
 }
 function doAdm(sid, msg) {
   var a = msg.a, note = function (t) { if (sid === 'host' || sid === 'solo') ownerNote(t); else if (net.conns[sid] && net.conns[sid].open) net.conns[sid].send({ t: 'deny', why: t }); };
@@ -6201,6 +6309,21 @@ function doAdm(sid, msg) {
   else if (a === 'monfreeze') { rp.freeze = !rp.freeze; changed = true; }
   else if (a === 'monspeed') { var mi = MON_MULS.indexOf(rp.mul); rp.mul = MON_MULS[(mi + 1) % MON_MULS.length]; changed = true; }
   else if (a === 'monbig') { rp.big = !rp.big; changed = true; }
+  else if (a === 'troll') {
+    var tk = String(msg.k), okk = TROLLS.some(function (q) { return q.k === tk; }); if (!okk) return;
+    var ids = [];
+    if (msg.target === 'ALL') ids = Object.keys(net.conns).concat(sid === 'host' ? [] : ['host']).filter(function (id) { return id !== sid; });
+    else if (msg.target === 'solo' && net.role === 'none') ids = ['solo'];
+    else if (rosterById(msg.target)) ids = [msg.target];
+    if (!ids.length) { note('Select a player first.'); return; }
+    ids.forEach(function (id) {
+      var rr = rosterById(id);
+      if (rr && tk === 'punish') rr.punUntil = Infinity; else if (rr && tk === 'release') rr.punUntil = performance.now() + 6000;
+      toPlayer(id, { t: 'adme', a: 'troll', k: tk });
+    });
+    note('Sent to ' + (msg.target === 'ALL' ? 'everyone else' : slotLabel(ids[0])) + '.');
+  }
+  else if (a === 'monstun') { if (gameMode === 'hunt') { note('The monster is a player in this mode.'); return; } entState.grace = Math.max(entState.grace, 10); note('Monster stunned for 10 seconds.'); }
   else if (a === 'monaway') { if (gameMode === 'hunt') { note('The monster is a player in this mode.'); return; } if (phase === 'game') { placeEntity(); note('Monster sent away.'); } else note('Start a run first.'); }
   else return;
   if (changed) { applyRP(); if (net.role === 'host') broadcastRoster(); else opRefresh(); }
@@ -6482,7 +6605,7 @@ function showHud() {
   ui.panel.hidden = !(mode === 'desk' && phase === 'lobby');
 }
 function enterLobby() {
-  try { punishEnd(); punClearRoster(); } catch (e) {}
+  try { punishEnd(); punClearRoster(); trollClear(); } catch (e) {}
   phase = 'lobby'; buildLobby(); ent.visible = false; entState.net = null;
   respawn(); runTime = 0; refreshUI(); showHud(); dreadReset(); mallReset();
 }
@@ -7893,7 +8016,7 @@ function acUpdate(dt) {
 function frame() {
   var dt = Math.min(clock.getDelta(), 0.05);
   idleT += dt; updateDust(dt);
-  var flickThr = 0.55 - 0.42 * Math.max(fearLvl, dread.v);
+  var flickThr = trollFl > 0 ? 0.05 : 0.55 - 0.42 * Math.max(fearLvl, dread.v);
   for (var n = 0; n < flick.length; n++) {
     var f = flick[n], t = idleT * 9 + f.phase;
     f.mat.color.setScalar(((Math.sin(t) * Math.sin(t * 2.3 + 1.1) > flickThr) ? 0.18 : 1) * dread.K);
@@ -7901,7 +8024,7 @@ function frame() {
   if (flash.material.opacity > 0) flash.material.opacity = Math.max(0, flash.material.opacity - dt * 0.9);
   if (mode === 'xr' || mode === 'desk') {
     runTime += dt;
-    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { pistolUpdate(dt); } catch (e) {} try { punishUpdate(dt); } catch (e) {} try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
+    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { pistolUpdate(dt); } catch (e) {} try { punishUpdate(dt); } catch (e) {} try { trollUpdate(dt); } catch (e) {} try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
     if (phase === 'game') { updateEntity(dt); checkExit(dt); updateHud(dt); }
     else lobbyUpdate(dt);
     netTick(dt);
