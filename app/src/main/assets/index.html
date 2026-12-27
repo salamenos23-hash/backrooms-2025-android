@@ -252,7 +252,7 @@ window.addEventListener('load',function(){
       <details><summary>Be the monster</summary><p>Host picks MODE. One player is the monster (stick or WASD, trigger or Space to lunge). Everyone else races to the exit. GORE turns blood off.</p></details>
       <details><summary>Voice</summary><p>MIC button top right, MIC on the console, or left X in VR. Voices come from where players stand.</p></details>
       <details><summary>On a phone</summary><p>Turn the phone sideways. Drag on the left to move, drag on the right to look. JUMP, USE (presses lobby buttons and closes tapes) and SWING are on the right. Graphics are lighter on phones.</p></details>
-      <details><summary>Desktop keys</summary><p>W A S D move, Shift sprint, Space jump, Q then E arm swing burst, R respawn.</p></details>
+      <details><summary>Desktop keys</summary><p>W A S D move, Shift sprint, Space jump, Q then E arm swing burst, R respawn, F fire the pistol, G reload.</p></details>
     </aside>
   </main>
   <p class="mn-foot">BACKROOMŠ 2025 &middot; premieres Jan 4 on YouTube &middot; evil Morty vr</p>
@@ -1065,7 +1065,7 @@ function hamSwing(o, d) {
   });
   if (best) { ham.hit = 0.25; ownerNote('KICKED ' + slotLabel(best)); sendHost({ t: 'kick', target: best }); }
 }
-function useRight(o, d) { if (ham.on) hamSwing(o, d); else fireGun(o, d); }
+function useRight(o, d) { if (ham.on) hamSwing(o, d); else if (isOwner() && myEntry().gun) fireGun(o, d); else pistolFire(o, d); }
 function hamUpdate(dt) {
   if (!ham.mesh) { ham.mesh = makeHammer(); ham.mesh.visible = false; }
   if (ham.on && !isOwner()) { ham.on = false; hamSync(); }
@@ -1081,6 +1081,78 @@ function hamUpdate(dt) {
   var k = 0; if (ham.swing > 0) { ham.swing -= dt; k = Math.sin((1 - Math.max(0, ham.swing) / 0.35) * Math.PI); }
   if (xr) { ham.mesh.position.set(0, 0, -0.05); ham.mesh.rotation.set(-Math.PI / 2 + k * 1.5, 0, 0); }
   else { ham.mesh.position.set(0.32, -0.36, -0.5); ham.mesh.rotation.set(-1.0 + k * 1.6, -0.15, 0); }
+}
+/* ====================================================================================================
+   PISTOL: everyone holds one in the right hand (VR) or bottom right of the view (desktop and phone).
+   Trigger, F or ACT fires. 12 rounds, auto reload. A hit makes the monster lose you for a few seconds (host side).
+   ==================================================================================================== */
+var pst = { on: lsGet('bkrm_pistol') !== '0', mesh: null, ammo: 12, max: 12, cool: 0, reload: 0, rec: 0, flash: 0, tr: [], cv: null, ctx: null, tex: null, lastAmmo: -1, hitT: 0 };
+function makePistol() {
+  var g = new THREE.Group(), dk = new THREE.MeshLambertMaterial({ color: 0x23262b }), md = new THREE.MeshLambertMaterial({ color: 0x4a4f57 }), hot = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
+  function b(w, h, d, x, y, z, m) { var o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; }
+  b(0.038, 0.05, 0.24, 0, 0.02, -0.1, md);          /* slide */
+  b(0.03, 0.03, 0.1, 0, -0.005, -0.2, dk);          /* barrel shroud */
+  b(0.032, 0.1, 0.045, 0, -0.06, 0.0, dk).rotation.x = 0.22;  /* grip */
+  b(0.026, 0.012, 0.07, 0, -0.03, -0.04, dk);       /* guard */
+  b(0.008, 0.012, 0.01, 0, 0.052, 0.01, hot); b(0.008, 0.012, 0.01, 0, 0.052, -0.2, hot);   /* sights */
+  pst.cv = document.createElement('canvas'); pst.cv.width = 64; pst.cv.height = 32; pst.ctx = pst.cv.getContext('2d'); pst.tex = new THREE.CanvasTexture(pst.cv);
+  var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.025), new THREE.MeshBasicMaterial({ map: pst.tex })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, 0.0455, -0.08); g.add(scr);
+  pst.mflash = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false })); pst.mflash.position.set(0, 0.0, -0.33); pst.mflash.visible = false; g.add(pst.mflash);
+  g.scale.setScalar(1.0); return g;
+}
+function pstAmmoDraw() {
+  if (!pst.ctx || pst.lastAmmo === pst.ammo + (pst.reload > 0 ? 100 : 0)) return; pst.lastAmmo = pst.ammo + (pst.reload > 0 ? 100 : 0);
+  var g = pst.ctx; g.fillStyle = '#050805'; g.fillRect(0, 0, 64, 32); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 22px monospace'; g.fillStyle = pst.reload > 0 ? '#ff4a3a' : (pst.ammo <= 3 ? '#ffb02a' : '#7dffb0'); g.fillText(pst.reload > 0 ? 'RLD' : (pst.ammo < 10 ? '0' : '') + pst.ammo, 32, 17);
+  pst.tex.needsUpdate = true;
+}
+function pstCan() { return pst.on && !ham.on && !op.open && !iAmMonster() && !(isOwner() && myEntry().gun) && (mode === 'xr' || mode === 'desk'); }
+function pstReload() { if (pst.reload > 0 || pst.ammo >= pst.max) return; pst.reload = 1.3; try { wTone(300, 0.08, 'square', 0.12, 0); setTimeout(function () { wTone(520, 0.06, 'square', 0.12, 0); }, 700); } catch (e) {} }
+function pistolFire(o, d) {
+  if (!pstCan() || pst.cool > 0 || pst.reload > 0) return;
+  if (pst.ammo <= 0) { pstReload(); return; }
+  pst.cool = 0.2; pst.ammo--; pst.rec = 1; pst.flash = 0.05;
+  try { wNoise(0.12, 2600, 0.55, 0, 'highpass'); wTone(120, 0.18, 'square', 0.3, 0, 50); wTone(900, 0.05, 'sawtooth', 0.12, 0, 200); } catch (e) {}
+  try { for (var n = 0; n < 2; n++) { var s2 = ctrls[n].userData.src; if (mode === 'xr' && s2 && s2.handedness === 'right' && s2.gamepad && s2.gamepad.hapticActuators && s2.gamepad.hapticActuators[0]) s2.gamepad.hapticActuators[0].pulse(0.8, 60); } } catch (e) {}
+  /* how far does the bullet fly before a wall: binary search with the same wall test the monster uses */
+  var far = 45, lo = 0, hi = far, p = new THREE.Vector3(), i;
+  p.copy(o).addScaledVector(d, far);
+  if (segmentBlocked(o, p)) { for (i = 0; i < 12; i++) { var mid = (lo + hi) / 2; p.copy(o).addScaledVector(d, mid); if (segmentBlocked(o, p)) hi = mid; else lo = mid; } far = lo; }
+  var hit = false;
+  try {
+    if (phase === 'game' && ent.visible && gameMode !== 'hunt') {
+      var ex = ent.position.x - o.x, ey = 1.2 - o.y, ez = ent.position.z - o.z, t = ex * d.x + ey * d.y + ez * d.z;
+      if (t > 0.2 && t < far) { var qx = ex - d.x * t, qy = ey - d.y * t, qz = ez - d.z * t; if (Math.sqrt(qx * qx + qy * qy + qz * qz) < 0.75) { hit = true; far = t; } }
+    }
+  } catch (e) {}
+  var end = o.clone().addScaledVector(d, far);
+  var tm = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), new THREE.MeshBasicMaterial({ color: hit ? 0xff3a2a : 0xfff0b0, transparent: true, opacity: 0.9, depthWrite: false }));
+  var mid2 = o.clone().add(end).multiplyScalar(0.5); tm.position.copy(mid2); tm.scale.y = Math.max(0.05, far);
+  tm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); scene.add(tm); pst.tr.push({ m: tm, t: 0.14 });
+  var sp = new THREE.Mesh(new THREE.SphereGeometry(hit ? 0.12 : 0.05, 8, 6), new THREE.MeshBasicMaterial({ color: hit ? 0xff3a2a : 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false })); sp.position.copy(end); scene.add(sp); pst.tr.push({ m: sp, t: 0.2 });
+  if (hit) {
+    pst.hitT = 0.25; try { thudSound(0.5); wTone(180, 0.2, 'sawtooth', 0.2, 0, 60); } catch (e) {}
+    if (net.role !== 'client') entState.grace = Math.max(entState.grace, 2.5);
+    try { hudMsg = 'HIT'; hudMsgT = 1; } catch (e) {}
+  }
+  if (pst.ammo <= 0) setTimeout(pstReload, 250);
+}
+function pistolUpdate(dt) {
+  if (!pst.mesh) { pst.mesh = makePistol(); pst.mesh.visible = false; }
+  pst.cool -= dt; if (pst.reload > 0) { pst.reload -= dt; if (pst.reload <= 0) { pst.ammo = pst.max; pst.lastAmmo = -1; } }
+  if (pst.rec > 0) pst.rec = Math.max(0, pst.rec - dt * 7); if (pst.flash > 0) pst.flash -= dt; if (pst.hitT > 0) pst.hitT -= dt;
+  for (var i = pst.tr.length - 1; i >= 0; i--) { var q = pst.tr[i]; q.t -= dt; q.m.material.opacity = Math.max(0, q.t * 6); if (q.t <= 0) { scene.remove(q.m); try { q.m.geometry.dispose(); q.m.material.dispose(); } catch (e) {} pst.tr.splice(i, 1); } }
+  var want = null, xr = mode === 'xr';
+  if (pstCan() || (pst.on && !ham.on && !iAmMonster() && !op.open && (mode === 'xr' || mode === 'desk') && !(isOwner() && myEntry().gun))) {
+    if (xr) { for (var n = 0; n < 2; n++) { var s = ctrls[n].userData.src; if (s && s.handedness === 'right') want = ctrls[n]; } if (!want) want = ctrls[1]; }
+    else want = camera;
+  }
+  if (pst.mesh.parent !== want) { if (pst.mesh.parent) pst.mesh.parent.remove(pst.mesh); if (want) want.add(pst.mesh); }
+  pst.mesh.visible = !!want; if (!want) return;
+  var r = pst.rec;
+  if (xr) { pst.mesh.position.set(0, -0.02, -0.04 + r * 0.04); pst.mesh.rotation.set(-0.35 + r * 0.25, 0, 0); }
+  else { pst.mesh.position.set(0.24, -0.23, -0.5 + r * 0.07); pst.mesh.rotation.set(0.02 + r * 0.3, 0.06, 0); }
+  pst.mflash.visible = pst.flash > 0; pstAmmoDraw();
 }
 function staffOpenPage(pg) {
   if (!isOwner()) { ownerNote('Owner access required.'); return; }
@@ -3872,6 +3944,7 @@ function pageItems() {
     if (net.role !== 'none') it.push({ label: 'LEAVE ROOM', act: function () { op.open = false; op.menu = false; leaveRoom(); opRefresh(); } });
     it.push(go('TAPES  ' + tapeCount() + ' / ' + TAPE_TXT.length, 'tapes'));
     it.push({ label: 'SHORT PLAYER MODE', right: shortMode ? 'ON' : 'OFF', kind: shortMode ? 'on' : '', act: function () { shortMode = !shortMode; lsSet('bkrm_short', shortMode ? '1' : '0'); opRefresh(); } });
+    it.push({ label: 'PISTOL', right: pst.on ? 'ON' : 'OFF', kind: pst.on ? 'on' : '', act: function () { pst.on = !pst.on; lsSet('bkrm_pistol', pst.on ? '1' : '0'); opRefresh(); } });
     it.push({ label: 'GORE', right: goreOn ? 'ON' : 'OFF', kind: goreOn ? 'on' : '', act: function () { toggleGore(); opRefresh(); } });
     it.push({ label: 'FEAR AND HALLUCINATIONS', right: DREAD_OFF ? 'OFF' : 'ON', kind: DREAD_OFF ? '' : 'on', act: function () { DREAD_OFF = !DREAD_OFF; opRefresh(); } });
     if (isOwner()) it.push({ label: 'OWNER PANEL', act: function () { op.menu = false; op.page = 'main'; opRefresh(); } });
@@ -4228,6 +4301,7 @@ window.addEventListener('blur', function () { sovKeys.KeyZ = sovKeys.KeyX = sovK
 function ownerKey(e) {
   if (e.code === 'Escape') { if (op.open) { op.open = false; opRefresh(); return true; } if (dom.auth.className) { dom.auth.className = ''; if (secMode) { secMode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; } return true; } return false; }
   if (e.code === 'KeyO') { e.preventDefault(); ownerBtnClick(); return true; }
+  if (e.code === 'KeyG' && mode === 'desk' && !op.open) { pstReload(); return true; }
   if (e.code === 'KeyF' && mode === 'desk' && !op.open) { viewFwd(tmpB); headWorld(tmpA); useRight(tmpA.clone(), tmpB.clone()); return true; }
   if (e.code === 'KeyE' && mode === 'desk' && phase === 'lobby' && !op.open && lobPressNear()) return true;
   return false;
@@ -7656,7 +7730,7 @@ function frame() {
   if (flash.material.opacity > 0) flash.material.opacity = Math.max(0, flash.material.opacity - dt * 0.9);
   if (mode === 'xr' || mode === 'desk') {
     runTime += dt;
-    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
+    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { pistolUpdate(dt); } catch (e) {} try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
     if (phase === 'game') { updateEntity(dt); checkExit(dt); updateHud(dt); }
     else lobbyUpdate(dt);
     netTick(dt);
@@ -7823,7 +7897,7 @@ function touchEnable() {
 }
 function touchUpdate(dt) {
   if (!touch.ui) return;
-  var show = touch.on && mode === 'desk' && !op.open, act = show && isOwner() && (ham.on || myEntry().gun);
+  var show = touch.on && mode === 'desk' && !op.open, act = show && ((isOwner() && (ham.on || myEntry().gun)) || (pst.on && !iAmMonster()));
   if (show !== touch.shown) { touch.shown = show; touch.ui.className = show ? 'show' : ''; if (!show) { touchKeys(0, 0); keys.Space = false; } }
   if (act !== touch.actShown) { touch.actShown = act; touch.btnAct.style.display = act ? 'flex' : 'none'; }
 }
