@@ -2194,6 +2194,29 @@ var anCeil = mkTex(256, function (g, s) {
   fr(g, 'rgba(60,66,60,0.3)', 40, 70, 70, 50);
 });
 
+/* ---------- NEW LIMINAL LEVELS: big open rooms, no mazes. Textures first (the LEVELS list needs them). ---------- */
+var pkWall = mkTex(256, function (g, s) {
+  fr(g, '#8c8e8a', 0, 0, s, s); for (var y = 0; y < s; y += 64) fr(g, 'rgba(0,0,0,0.12)', 0, y, s, 2);
+  for (var x = 0; x < s; x += 64) fr(g, 'rgba(0,0,0,0.12)', x, 0, 2, s);
+  for (var i = 0; i < 8; i++) { var gx = Math.random() * s, gr = g.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, 'rgba(30,26,20,0.4)'); gr.addColorStop(1, 'rgba(30,26,20,0)'); g.fillStyle = gr; g.fillRect(gx, 0, 6 + Math.random() * 12, 256); }
+  for (var k = 0; k < 256; k += 32) { fr(g, '#d6b828', k, 214, 16, 26); fr(g, '#1a1a1a', k + 16, 214, 16, 26); }
+  speckle(g, s, 1400, 0.1);
+});
+var pkFloor = mkTex(256, function (g, s) {
+  fr(g, '#4a4c4c', 0, 0, s, s); fr(g, '#d8b820', 10, 0, 6, s); fr(g, '#d8b820', 240, 0, 6, s); fr(g, '#d8b820', 0, 120, s, 5);
+  for (var i = 0; i < 10; i++) { g.fillStyle = 'rgba(10,10,12,' + (0.2 + Math.random() * 0.25) + ')'; g.beginPath(); g.ellipse(Math.random() * s, Math.random() * s, 6 + Math.random() * 18, 4 + Math.random() * 10, 0, 0, 7); g.fill(); }
+  speckle(g, s, 1800, 0.12);
+});
+var pkCeil = mkTex(256, function (g, s) { fr(g, '#6a6c6a', 0, 0, s, s); for (var x = 0; x < s; x += 128) fr(g, '#4a4c4a', x, 0, 20, s); for (var y = 0; y < s; y += 128) fr(g, 'rgba(0,0,0,0.3)', 0, y, s, 3); speckle(g, s, 900, 0.1); });
+var apWall = mkTex(256, function (g, s) { fr(g, '#d8dde0', 0, 0, s, s); fr(g, '#2a4a7a', 0, 150, s, 14); fr(g, '#9ab0c8', 0, 168, s, 4); for (var x = 0; x < s; x += 64) fr(g, 'rgba(0,0,0,0.08)', x, 0, 2, s); speckle(g, s, 700, 0.06); });
+var apFloor = mkTex(256, function (g, s) { fr(g, '#c8ccd0', 0, 0, s, s); for (var y = 0; y < s; y += 64) for (var x = 0; x < s; x += 64) { fr(g, ((x + y) / 64) % 2 ? '#bcc0c6' : '#d2d6da', x, y, 64, 64); } for (var i = 0; i < 6; i++) fr(g, 'rgba(255,255,255,0.35)', Math.random() * s, Math.random() * s, 60, 6); speckle(g, s, 500, 0.05); });
+var apCeil = mkTex(256, function (g, s) { fr(g, '#e4e6e8', 0, 0, s, s); for (var x = 0; x < s; x += 128) for (var y = 0; y < s; y += 128) { fr(g, 'rgba(60,66,76,0.4)', x, y, 128, 2); fr(g, 'rgba(60,66,76,0.4)', x, y, 2, 128); fr(g, '#fffff0', x + 20, y + 52, 88, 24); } });
+var ofWall = mkTex(256, function (g, s) { fr(g, '#b8b4a0', 0, 0, s, s); fr(g, '#8a8672', 0, 200, s, 56); fr(g, 'rgba(0,0,0,0.2)', 0, 198, s, 3); for (var i = 0; i < 6; i++) { g.fillStyle = 'rgba(70,60,30,0.15)'; g.fillRect(Math.random() * s, 0, 14 + Math.random() * 22, 200); } speckle(g, s, 1200, 0.08); });
+var ofFloor = mkTex(256, function (g, s) { fr(g, '#6a6a72', 0, 0, s, s); for (var y = 0; y < s; y += 64) for (var x = 0; x < s; x += 64) { fr(g, ((x / 64 + y / 64) % 2) ? '#62626a' : '#70707a', x, y, 64, 64); fr(g, 'rgba(0,0,0,0.25)', x, y, 64, 1); } speckle(g, s, 2200, 0.12); });
+var ofCeil = mkTex(256, function (g, s) { fr(g, '#d4d2c4', 0, 0, s, s); for (var y = 0; y < s; y += 64) for (var x = 0; x < s; x += 64) { fr(g, 'rgba(60,56,40,0.5)', x, y, 64, 2); fr(g, 'rgba(60,56,40,0.5)', x, y, 2, 64); } for (var i = 0; i < 7; i++) fr(g, 'rgba(110,86,30,0.28)', Math.random() * s, Math.random() * s, 30 + Math.random() * 50, 20 + Math.random() * 40); });
+var smWall2 = mkTex(256, function (g, s) { fr(g, '#e8e4d0', 0, 0, s, s); fr(g, '#d8681a', 0, 120, s, 18); fr(g, '#2a2a2a', 0, 0, s, 8); for (var x = 0; x < s; x += 128) fr(g, 'rgba(0,0,0,0.12)', x, 0, 2, s); speckle(g, s, 800, 0.07); });
+var smFloor2 = mkTex(256, function (g, s) { fr(g, '#d0ccc0', 0, 0, s, s); for (var y = 0; y < s; y += 64) for (var x = 0; x < s; x += 64) { fr(g, ((x + y) / 64) % 2 ? '#c4c0b2' : '#d8d4c8', x, y, 64, 64); } for (var i = 0; i < 8; i++) { g.fillStyle = 'rgba(80,70,50,0.12)'; g.fillRect(Math.random() * s, Math.random() * s, 30, 6); } speckle(g, s, 900, 0.08); });
+var smCeil2 = mkTex(256, function (g, s) { fr(g, '#dcdcd0', 0, 0, s, s); for (var y = 0; y < s; y += 64) for (var x = 0; x < s; x += 64) { fr(g, 'rgba(70,70,60,0.4)', x, y, 64, 2); fr(g, 'rgba(70,70,60,0.4)', x, y, 2, 64); } for (var x2 = 0; x2 < s; x2 += 128) fr(g, '#fffff4', x2 + 10, 100, 108, 20); });
 var LEVELS = [
   { name: 'LEVEL 0', sub: 'THE LOBBY', bg: 0x1d1a08, far: 24, panel: 0xfff6cf, dens: 0.82, tint: 0xffffff, wall: wallTex, floor: carpetTex, ceil: ceilTex, mon: 'hum', speed: 1.0 },
   { name: 'LEVEL 37', sub: 'POOLROOMS', bg: 0x0b2c32, far: 30, panel: 0xd4f8ff, dens: 0.7, tint: 0xd8f4ff, wall: poolWall, floor: poolFloor, ceil: poolCeil, mon: 'wader', speed: 1.0 },
@@ -2214,6 +2237,10 @@ var LEVELS = [
   { name: 'LEVEL 45', sub: 'THE CATACOMBS', bg: 0x0a0806, far: 14, panel: 0xffd9a0, dens: 0.26, tint: 0xf0e0c8, wall: caWall, floor: caFloor, ceil: caCeil, mon: 'reliquary', speed: 1.0 },
   { name: 'LEVEL 52', sub: 'THE CARNIVAL', n: 44, open: true, fair: true, bg: 0x0b0a1c, far: 95, panel: 0xffe27a, dens: 0.6, tint: 0xfff0e0, wall: cvWall, floor: cvFloor, ceil: cvCeil, mon: 'barker', speed: 1.0 },
   { name: 'LEVEL 61', sub: 'THE GALLERY', plan: 'gallery', n: 16, bg: 0x0c0c10, far: 28, panel: 0xffffff, dens: 0.45, tint: 0xffffff, wall: gaWall, floor: gaFloor, ceil: gaCeil, mon: 'curator', speed: 1.0 },
+  { name: 'LEVEL 35', sub: 'THE CAR PARK', plan: 'park', n: 20, bg: 0x0a0b0b, far: 30, panel: 0xe8f0e0, dens: 0.35, tint: 0xd8dcd4, wall: pkWall, floor: pkFloor, ceil: pkCeil, mon: 'lurker', speed: 1.0 },
+  { name: 'LEVEL 36', sub: 'THE AIRPORT', plan: 'airport', n: 20, bg: 0x10141a, far: 40, panel: 0xf4faff, dens: 0.3, tint: 0xe4ecf4, wall: apWall, floor: apFloor, ceil: apCeil, mon: 'signal', speed: 1.0 },
+  { name: 'LEVEL 4', sub: 'THE OFFICE', plan: 'office', n: 18, bg: 0x14120a, far: 26, panel: 0xfff4d0, dens: 0.4, tint: 0xece4cc, wall: ofWall, floor: ofFloor, ceil: ofCeil, mon: 'splice', speed: 1.0 },
+  { name: 'LEVEL 18', sub: 'THE SUPERMARKET', plan: 'market', n: 18, bg: 0x12110c, far: 32, panel: 0xfffbe8, dens: 0.4, tint: 0xf4f0e0, wall: smWall2, floor: smFloor2, ceil: smCeil2, mon: 'teller', speed: 1.0 },
   { name: 'LEVEL 39', sub: 'THE BROADCAST', plan: 'station', n: 20, bg: 0x030507, far: 15, panel: 0xa4b8cc, dens: 0.55, tint: 0xa6b0ba, wall: anWall, floor: anFloor, ceil: anCeil, mon: 'announcer', speed: 1.15 },
   { name: 'LEVEL ?', sub: 'DREAMCORE', n: 60, open: true, bg: 0xffd6c4, far: 150, panel: 0xffffff, dens: 0, tint: 0xffffff, wall: l94Wall, floor: l94Floor, ceil: l94Ceil, mon: 'redface', speed: 1.0 },
   { name: 'LEVEL END', sub: 'THE FINAL HALL', n: 20, final: true, bg: 0x120406, far: 60, panel: 0xff8a6a, dens: 0, tint: 0xffe0d8, wall: finWall, floor: finFloor, ceil: finCeil, mon: 'chorus', speed: 1.0 }
@@ -3843,6 +3870,7 @@ function pageItems() {
     it.push(go('TAPES  ' + tapeCount() + ' / ' + TAPE_TXT.length, 'tapes'));
     it.push({ label: 'SHORT PLAYER MODE', right: shortMode ? 'ON' : 'OFF', kind: shortMode ? 'on' : '', act: function () { shortMode = !shortMode; lsSet('bkrm_short', shortMode ? '1' : '0'); opRefresh(); } });
     it.push({ label: 'GORE', right: goreOn ? 'ON' : 'OFF', kind: goreOn ? 'on' : '', act: function () { toggleGore(); opRefresh(); } });
+    it.push({ label: 'FEAR AND HALLUCINATIONS', right: DREAD_OFF ? 'OFF' : 'ON', kind: DREAD_OFF ? '' : 'on', act: function () { DREAD_OFF = !DREAD_OFF; opRefresh(); } });
     if (isOwner()) it.push({ label: 'OWNER PANEL', act: function () { op.menu = false; op.page = 'main'; opRefresh(); } });
   } else if (p === 'tapes') {
     op.title = 'FOUND TAPES'; op.sub = tapeCount() + ' OF ' + TAPE_TXT.length + ' FOUND. PICK ONE TO WATCH.';
@@ -5054,6 +5082,65 @@ GRADES['THE RELAY'] = 'saturate(.6) contrast(1.28) hue-rotate(188deg) brightness
 GRADES['THE DORMITORY'] = 'saturate(.55) contrast(1.15) sepia(.2) hue-rotate(40deg) brightness(.96)';
 GRADES['THE DEPOSITORY'] = 'saturate(.7) contrast(1.3) sepia(.3) brightness(.9)';
 mkSeamPlans();
+/* ---------- liminal plans: whole grid is a few giant rooms joined by wide openings ---------- */
+function pCar(c) {
+  var g = wG(), m = wPm(c, 0, 60), i;
+  wBx(g, 1.8, 0.7, 4.2, 0, 0.55, 0, m); wBx(g, 1.6, 0.55, 2.2, 0, 1.1, -0.2, wPm(0x1a2228, 0, 90));
+  [[-0.85, -1.4], [0.85, -1.4], [-0.85, 1.4], [0.85, 1.4]].forEach(function (w) { wCy(g, 0.32, 0.32, 0.25, w[0], 0.32, w[1], wPm(0x111111), 10).rotation.z = Math.PI / 2; });
+  return wFlat(g, [1.9, 4.3], 1.5);
+}
+function pCubicle() {
+  var g = wG(), m = wPm(0x7a8088, 0, 10);
+  wBx(g, 2.0, 1.3, 0.06, 0, 0.65, -1.0, m); wBx(g, 0.06, 1.3, 2.0, -1.0, 0.65, 0, m); wBx(g, 0.06, 1.3, 2.0, 1.0, 0.65, 0, m);
+  wBx(g, 1.6, 0.05, 0.7, 0, 0.75, -0.65, wPm(0x8a7a5a)); wBx(g, 0.4, 0.35, 0.35, 0, 0.95, -0.7, wPm(0x1a1a1a));
+  return wFlat(g, [2.1, 2.1], 1.3);
+}
+function pCart() {
+  var g = wG(), m = wPm(0x9aa0a8, 0, 80);
+  wBx(g, 0.6, 0.04, 0.9, 0, 0.4, 0, m); wBx(g, 0.6, 0.4, 0.03, 0, 0.62, -0.45, m); wBx(g, 0.6, 0.4, 0.03, 0, 0.62, 0.45, m); wBx(g, 0.03, 0.4, 0.9, -0.3, 0.62, 0, m); wBx(g, 0.03, 0.4, 0.9, 0.3, 0.62, 0, m); wBx(g, 0.6, 0.04, 0.04, 0, 1.0, -0.5, wPm(0x2a2a2a));
+  return wFlat(g, [0.7, 1.0], 1.0);
+}
+function pCounter() { var g = wG(); wBx(g, 1.8, 0.95, 0.7, 0, 0.48, 0, wPm(0x3a3a40)); wBx(g, 1.9, 0.05, 0.8, 0, 0.97, 0, wPm(0xd8d4c8)); wBx(g, 0.35, 0.3, 0.3, 0.5, 1.15, 0, wPm(0x1a1a1a)); return wFlat(g, [1.9, 0.8], 1.2); }
+function dGrid(R, sx, sz, mk, off, skip) {
+  var x, z; for (x = R.x0 + off; x < R.x1 - 0.5; x += sx) for (z = R.z0 + off; z < R.z1 - 0.5; z += sz) { if (skip && Math.random() < skip) continue; wPut(mk(), x, z, 0); }
+}
+function mkLiminalPlans() {
+  PLANS.park = genPlan({ n: 20, seed: 3535, loops: 0.5, lightP: { A: 0.55, B: 0.4, C: 0.5, D: 0.35 },
+    rooms: [[0, 0, 11, 10, 'A'], [11, 0, 9, 10, 'B'], [0, 10, 9, 10, 'C'], [9, 10, 11, 10, 'D']],
+    dress: {
+      A: function (R) { dGrid(R, 9, 9, pPillar, 4.5, 0); dGrid(R, 9, 9, function () { return pCar([0x5a1a1a, 0x1a2a4a, 0x8a8a8a, 0x2a4a2a][Math.floor(Math.random() * 4)]); }, 1.8, 0.6); },
+      B: function (R) { dGrid(R, 9, 9, pPillar, 4.5, 0); wPut(pCar(0xcfcfcf), R.cx, R.cz, 1); },
+      C: function (R) { dGrid(R, 9, 9, pPillar, 4.5, 0); dGrid(R, 9, 9, function () { return pCar(0x3a3a3a); }, 1.8, 0.7); wPut(pTrash(), R.x0 + 0.6, R.z0 + 0.6, 0); },
+      D: function (R) { dGrid(R, 9, 9, pPillar, 4.5, 0); wPut(pVending(), R.x1 - 0.7, R.z0 + 0.7, 2); wPut(pBench(), R.x1 - 2.5, R.z0 + 0.7, 0); }
+    } });
+  PLANS.airport = genPlan({ n: 20, seed: 3636, loops: 0.5, lightP: { A: 0.8, B: 0.6, C: 0.6 },
+    rooms: [[0, 0, 20, 8, 'A'], [0, 8, 10, 12, 'B'], [10, 8, 10, 12, 'C']],
+    dress: {
+      A: function (R) { dWall(R, function () { return pDesk(2.2); }, 0, 3.0, 1.0); dGrid(R, 7, 4, pBench, 4.5, 0.3); wPut(pPlant(), R.x0 + 1, R.z1 - 1, 0); wPut(pPlant(), R.x1 - 1, R.z1 - 1, 0); },
+      B: function (R) { dGrid(R, 5, 3.6, pBench, 2.5, 0.15); dWall(R, pVending, 2, 5, 0.7); wPut(pTrash(), R.x1 - 0.6, R.z1 - 0.6, 0); },
+      C: function (R) { dGrid(R, 5, 3.6, pBench, 2.5, 0.15); dWall(R, pVending, 3, 5, 0.7); wPut(pPlant(), R.x0 + 0.8, R.z1 - 0.8, 0); }
+    } });
+  PLANS.office = genPlan({ n: 18, seed: 404, loops: 0.5, lightP: { A: 0.5, B: 0.4, C: 0.4, D: 0.5 },
+    rooms: [[0, 0, 12, 9, 'A'], [12, 0, 6, 9, 'B'], [0, 9, 6, 9, 'C'], [6, 9, 12, 9, 'D']],
+    dress: {
+      A: function (R) { dGrid(R, 4.2, 4.2, pCubicle, 2.4, 0.15); },
+      B: function (R) { dWall(R, function () { return pCabinet(1.4, false); }, 0, 2.2); wPut(pLongTable(), R.cx, R.cz, 0); dWall(R, pChair, 1, 1.5); },
+      C: function (R) { dGrid(R, 4.2, 4.2, pCubicle, 2.4, 0.4); wPut(pTrash(), R.x1 - 0.6, R.z0 + 0.6, 0); },
+      D: function (R) { dGrid(R, 4.2, 4.2, pCubicle, 2.4, 0.25); wPut(pVending(), R.x1 - 0.7, R.z1 - 0.7, 2); wPut(pPlant(), R.x0 + 0.7, R.z1 - 0.7, 0); }
+    } });
+  PLANS.market = genPlan({ n: 18, seed: 1818, loops: 0.5, lightP: { A: 0.7, B: 0.55, C: 0.5 },
+    rooms: [[0, 0, 18, 12, 'A'], [0, 12, 9, 6, 'B'], [9, 12, 9, 6, 'C']],
+    dress: {
+      A: function (R) { var z; for (z = R.z0 + 2; z < R.z1 - 1; z += 3.4) for (var x = R.x0 + 2.5; x < R.x1 - 2; x += 3.2) if (Math.random() > 0.12) wPut(pShelf(2.6, false), x, z, 0); wPut(pCart(), R.x0 + 1, R.z1 - 1, 0); wPut(pCart(), R.x1 - 1, R.z0 + 1, 1); },
+      B: function (R) { for (var k = 0; k < 3; k++) { wPut(pCounter(), R.x0 + 1.5 + k * 2.6, R.cz, 0); wPut(pCart(), R.x0 + 1.5 + k * 2.6, R.cz + 1.6, 0); } },
+      C: function (R) { dWall(R, pVending, 1, 2.4, 0.7); wPut(pCabinet(1.8, true), R.x0 + 0.7, R.cz, 1); wPut(pTrash(), R.x1 - 0.6, R.z0 + 0.6, 0); }
+    } });
+}
+mkLiminalPlans();
+GRADES['THE CAR PARK'] = 'saturate(.6) contrast(1.2) sepia(.15) hue-rotate(-4deg) brightness(.92)';
+GRADES['THE AIRPORT'] = 'saturate(.75) contrast(1.08) brightness(1.04) hue-rotate(185deg) sepia(.05)';
+GRADES['THE OFFICE'] = 'saturate(.7) contrast(1.12) sepia(.28) brightness(.96)';
+GRADES['THE SUPERMARKET'] = 'saturate(.9) contrast(1.1) sepia(.12) brightness(1.02)';
 
 var story = { on: false, auto: false, ch: 0, cam: false, badge: false, files: 0, q: [], cur: null, npcs: [], items: [], zones: [], panel: null, obj: '', tgt: null, flags: {}, theme: null, endT: 0, tapes: 0, breakers: 0, endCard: null, ctx: null };
 var STORY_DATE = 'OCT 12 1993';
@@ -5549,6 +5636,10 @@ function ambUpdate(dt) {
     case 'THE DEPOSITORY': amb.t = 4 + Math.random() * 6; wTone(150 + Math.random() * 80, 0.7, 'triangle', 0.06, side, 80); if (Math.random() < 0.4) thudSound(0.45); break;
     case 'B-SYNC ANNEX': amb.t = 2 + Math.random() * 3; wNoise(1.2, 220, 0.035, side, 'lowpass'); if (Math.random() < 0.12) wTone(1200, 0.05, 'sine', 0.02, side); break;
     case 'B-SYNC NIGHT': amb.t = 2.4; wTone(660, 0.5, 'square', 0.03, 0); wNoise(1.6, 150, 0.08, side, 'lowpass'); break;
+    case 'THE CAR PARK': amb.t = 3 + Math.random() * 5; if (Math.random() < 0.5) { try { stepEchoSound(0.3, side); } catch (e) {} } else { wTone(70 + Math.random() * 30, 1.6, 'sine', 0.05, side); wNoise(0.6, 700, 0.03, side, 'bandpass'); } break;
+    case 'THE AIRPORT': amb.t = 6 + Math.random() * 8; wTone(660, 0.25, 'sine', 0.03, 0); later(0.35, function () { wTone(523, 0.4, 'sine', 0.03, 0); }); wNoise(2.4, 260, 0.03, side, 'lowpass'); break;
+    case 'THE OFFICE': amb.t = 2.5 + Math.random() * 4; wNoise(0.9, 180, 0.04, side, 'lowpass'); if (Math.random() < 0.18) { thudSound(0.3); } if (Math.random() < 0.15) wTone(1500, 0.06, 'square', 0.015, side); break;
+    case 'THE SUPERMARKET': amb.t = 3 + Math.random() * 5; wNoise(1.4, 240, 0.035, side, 'lowpass'); if (Math.random() < 0.3) { wTone(880, 0.12, 'sine', 0.025, side); } if (Math.random() < 0.15) { try { creakSound(0.35, side); } catch (e) {} } break;
     default: amb.t = 8;
   }
 }
@@ -6648,6 +6739,7 @@ function dreadReset() {
   try { renderer.domElement.style.transform = ''; } catch (e) {}
   try { dreadApply(); applyGrade(); } catch (e) {}
 }
+var DREAD_OFF = true; /* the fear and hallucination system is off. The owner menu can bring it back. */
 function dreadUpdate(dt) {
   var D = dread, i;
   if (phase !== 'game' || ripT > 0 || endT > 0) { if (endT > 0) drainLater(dt); if (D.t > 0 && phase !== 'game') dreadReset(); return; }
@@ -6658,9 +6750,11 @@ function dreadUpdate(dt) {
   var base = Math.min(0.42, D.t / 420) + (D.black ? 0.25 : 0) + (D.fig ? 0.22 : 0) + prox * 0.5;
   D.v += (Math.min(1, base) - D.v) * Math.min(1, dt * (base > D.v ? 1.4 : 0.35));
   if (D.spike > 0) { D.v = Math.max(D.v, D.spike); D.spike = Math.max(0, D.spike - dt * 0.12); }
-  var lv = Math.max(fearLvl, D.v);
+  if (DREAD_OFF) { D.v = 0; D.spike = 0; fearLvl = 0; }
+  var lv = DREAD_OFF ? 0 : Math.max(fearLvl, D.v);
   for (i = D.q.length - 1; i >= 0; i--) { D.q[i].t -= dt; if (D.q[i].t <= 0) { var fn = D.q[i].fn; D.q.splice(i, 1); try { fn(); } catch (e) {} } }
 
+  if (!DREAD_OFF) {
   /* heartbeat that speeds up with fear */
   D.pulse = Math.max(0, D.pulse - dt * 4);
   if (lv > 0.2) { D.hbT -= dt; if (D.hbT <= 0) { D.hbT = 60 / (58 + 105 * lv); heartSound(0.18 + 0.7 * lv * lv); D.pulse = 1; if (lv > 0.6) haptic(0); } }
@@ -6700,6 +6794,7 @@ function dreadUpdate(dt) {
   if (lv > 0.7 && D.faceT <= 0 && Math.random() < dt * 0.05) D.faceT = 0.07;
   for (i = 0; i < hangs.length; i++) hangs[i].rotation.z = Math.sin(idleT * 0.9 + i * 2.1) * 0.06;
   D.nStalk -= dt; if (D.nStalk <= 0 && D.busy <= 0 && !D.fig && !open && !hunting) { D.nStalk = (80 + Math.random() * 60) * rk; if (!spawnFig('stalk')) D.nStalk = 12; }
+  }
 
   /* the lights */
   var kT = 1;
@@ -7082,6 +7177,7 @@ var tapes = { got: [], list: [], ui: null, ctx: null, tex: null, t: 0, cur: -1, 
 try { tapes.got = JSON.parse(lsGet('bkrm_tapes') || '[]'); } catch (e) { tapes.got = []; }
 try { if (lsGet('bkrm_tapes_v') !== '2') { if (tapes.got[10]) tapes.got[20] = true; if (tapes.got[9]) tapes.got[19] = true; tapes.got[9] = tapes.got[10] = false; lsSet('bkrm_tapes_v', '2'); lsSet('bkrm_tapes', JSON.stringify(tapes.got)); } } catch (e) {}
 try { if (lsGet('bkrm_tapes_v') === '2') { tapes.got[21] = tapes.got[20]; tapes.got[20] = tapes.got[19]; tapes.got[19] = false; lsSet('bkrm_tapes_v', '3'); lsSet('bkrm_tapes', JSON.stringify(tapes.got)); } } catch (e) {}
+try { if (lsGet('bkrm_tapes_v') === '3') { for (var mi = 21; mi >= 19; mi--) { tapes.got[mi + 4] = tapes.got[mi]; tapes.got[mi] = false; } lsSet('bkrm_tapes_v', '4'); lsSet('bkrm_tapes', JSON.stringify(tapes.got)); } } catch (e) {}
 function tapeCount() { var n = 0, i; for (i = 0; i < TAPE_TXT.length; i++) if (tapes.got[i]) n++; return n; }
 try {
   var tc = document.createElement('canvas'); tc.width = 480; tc.height = 360; tapes.ctx = tc.getContext('2d'); tapes.tex = new THREE.CanvasTexture(tc);
@@ -7111,6 +7207,8 @@ var TAPE_STYLE = [
 ];
 TAPE_TXT.splice(19, 0, 'CHANNEL 39 SIGNED OFF AT 2:14 AM. THE SIGNAL DID NOT. THERE IS A MAN IN THE CONTROL ROOM WHO WAS NEVER ON THE PAYROLL, AND HIS FACE IS THE ONLY THING STILL ON AIR. IF YOUR TV TURNS ON BY ITSELF, DO NOT ANSWER IT.');
 TAPE_STYLE.splice(19, 0, ['#0b1018', '#04060a', '#7ab4ff', '#e0f0ff', 'snow']);
+TAPE_TXT.splice(19, 0, 'Level 35. Every space is taken and every car is empty. The ticket machine prints a time that is always one minute ago. Do not take the ramp up. There is no up.', 'The board lists every city. None of them have flights. A voice says my gate is open, and the plane is already full of people looking at me. I am not boarding.', 'Open plan, 3 AM. Every monitor shows the same page: my timesheet, thirty years long. Someone is typing in the next cubicle. There is no one in the next cubicle.', 'The shelves are full and the tills are open and the music is a song I almost know. Every tin is labelled with today. Everything here is fresh. Everything here is waiting for you.');
+TAPE_STYLE.splice(19, 0, ['#2a2c2a', '#0c0d0c', '#d8b820', '#f4f0c0', 'void'], ['#1c2c44', '#080e18', '#8ab4e8', '#f0f8ff', 'halls'], ['#302c1c', '#100e08', '#c8b888', '#fff0c8', 'doors'], ['#3a3420', '#14110a', '#e08a30', '#fff6d0', 'shelves']);
 
 function tapeHissStart() {
   var c = monCtx(); if (!c) return;
