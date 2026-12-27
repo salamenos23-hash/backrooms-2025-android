@@ -222,6 +222,7 @@ document.getElementById('thrBtn').addEventListener('click',function(){
   thr.style.display='none';
   try{ if(navigator.xr&&v&&!v.disabled){ v.click(); } else if(d){ d.click(); } }catch(e){ thr.style.display='flex'; }
 });
+thr.addEventListener('click',function(e){ if(e.target!==document.getElementById('thrBtn')) document.getElementById('thrBtn').click(); });
 window.addEventListener('load',function(){
   var it=document.getElementById('intro'); if(!it||!window.MutationObserver) return;
   new MutationObserver(function(){ thr.style.display=it.hidden?'none':'flex'; }).observe(it,{attributes:true,attributeFilter:['hidden']});
