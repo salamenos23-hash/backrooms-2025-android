@@ -7574,32 +7574,34 @@ function acFeed(id, x, y, z, nowMs) {
   return null;
 }
 function acDraw() {
-  var g = ac.cv.getContext('2d'), w = 1024, h = 576, t = ac.t || 0, i, fl = 0;
+  var g = ac.cv.getContext('2d'), w = 1024, h = 576, t = ac.t || 0, i, fi, sx, sy, scare = t < 1.4, ar = AC_FR.w / AC_FR.h;
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-  var sh = Math.min(1, t * 1.5), jx = (Math.random() - 0.5) * 10 * sh, jy = (Math.random() - 0.5) * 6 * sh;
-  if (ac.img && ac.img.complete && ac.img.naturalWidth) {
-    var fi = Math.floor(t * 14) % AC_FR.n, sx = (fi % AC_FR.cols) * AC_FR.w, sy = Math.floor(fi / AC_FR.cols) * AC_FR.h;
-    var zoom = 1.04 + 0.03 * Math.sin(t * 3) + Math.min(0.25, t * 0.05);
-    var dw = w * zoom, dh = h * zoom, dx = (w - dw) / 2 + jx, dy = (h - dh) / 2 + jy;
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45;
-    g.drawImage(ac.img, sx, sy, AC_FR.w, AC_FR.h, dx - 7, dy, dw, dh);
-    g.globalAlpha = 0.45; g.drawImage(ac.img, sx, sy, AC_FR.w, AC_FR.h, dx + 7, dy, dw, dh);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    g.drawImage(ac.img, sx, sy, AC_FR.w, AC_FR.h, dx, dy, dw, dh);
-    if (Math.random() < 0.35) { for (i = 0; i < 3; i++) { var gy = Math.random() * h, gh = 6 + Math.random() * 40, go = (Math.random() - 0.5) * 80; g.drawImage(ac.cv, 0, gy, w, gh, go, gy, w, gh); } }
+  var ok = ac.img && ac.img.complete && ac.img.naturalWidth;
+  if (ok) { fi = Math.floor(t * 24) % AC_FR.n; sx = (fi % AC_FR.cols) * AC_FR.w; sy = Math.floor(fi / AC_FR.cols) * AC_FR.h; }
+  if (scare) {
+    /* jumpscare: the whole face slams to full screen, shaking and strobing */
+    var k = 1 + Math.min(1, t * 6) * 0.18, dw = w * k, dh = h * k, jx = (Math.random() - 0.5) * 40, jy = (Math.random() - 0.5) * 30;
+    if (ok) { g.filter = Math.random() < 0.3 ? 'invert(1) hue-rotate(180deg)' : 'contrast(1.25) brightness(1.15)'; g.drawImage(ac.img, sx, sy, AC_FR.w, AC_FR.h, (w - dw) / 2 + jx, (h - dh) / 2 + jy, dw, dh); g.filter = 'none'; }
+    if (Math.floor(t * 18) % 2 === 0) { g.fillStyle = 'rgba(255,20,10,' + (0.25 + Math.random() * 0.3) + ')'; g.fillRect(0, 0, w, h); }
+    if (Math.random() < 0.22) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+  } else {
+    /* settled layout, like before: face on the left, whole and bright; words on the right */
+    var iw = 610, ih = iw / ar, ix = 14 + (Math.random() - 0.5) * 6, iy = (h - ih) / 2 + (Math.random() - 0.5) * 6;
+    var pulse = Math.random() < 0.06;
+    if (ok) { g.filter = pulse ? 'invert(1)' : 'contrast(1.15) brightness(1.1)'; g.drawImage(ac.img, sx, sy, AC_FR.w, AC_FR.h, ix, iy, iw, ih); g.filter = 'none'; }
+    g.strokeStyle = '#ff1a0e'; g.lineWidth = 3; g.strokeRect(ix, iy, iw, ih);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    var ox = Math.random() < 0.1 ? (Math.random() - 0.5) * 12 : 0;
+    g.font = '700 60px Oswald, Impact, sans-serif';
+    g.fillStyle = 'rgba(0,255,255,.3)'; g.fillText('CHEATING', 656 - 3 + ox, 232); g.fillText('DETECTED', 656 - 3 + ox, 296);
+    g.fillStyle = '#ff1a0e'; g.fillText('CHEATING', 656 + ox, 229); g.fillText('DETECTED', 656 + ox, 293);
+    g.fillStyle = '#f5e6d0'; g.font = '600 20px IBM Plex Mono, monospace'; g.fillText('REASON:', 656, 346); g.fillText(ac.why, 656, 374);
+    g.fillStyle = '#c9a99a'; g.font = '500 16px IBM Plex Mono, monospace'; g.fillText('You were removed', 656, 420); g.fillText('from the game.', 656, 444); g.fillText('Play fair.', 656, 480);
+    if (Math.random() < 0.07) { g.fillStyle = 'rgba(255,30,20,.35)'; g.fillRect(0, 0, w, h); }
+    if (Math.random() < 0.3) { for (i = 0; i < 2; i++) { var gy = Math.random() * h, gh = 4 + Math.random() * 30, go = (Math.random() - 0.5) * 60; g.drawImage(ac.cv, 0, gy, w, gh, go, gy, w, gh); } }
   }
-  var vg = g.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.85)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-  var gr = g.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = gr; g.fillRect(0, h * 0.55, w, h * 0.45);
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  var ox = Math.random() < 0.12 ? (Math.random() - 0.5) * 14 : 0;
-  g.font = '700 84px Oswald, Impact, sans-serif';
-  g.fillStyle = 'rgba(0,255,255,.35)'; g.fillText('CHEATING DETECTED', w / 2 - 4 + ox, h - 118);
-  g.fillStyle = '#ff1a0e'; g.fillText('CHEATING DETECTED', w / 2 + ox, h - 122);
-  g.font = '600 26px IBM Plex Mono, monospace'; g.fillStyle = '#f5e6d0'; g.fillText('REASON: ' + ac.why, w / 2, h - 72);
-  g.font = '500 18px IBM Plex Mono, monospace'; g.fillStyle = '#b89a8a'; g.fillText('YOU HAVE BEEN REMOVED FROM THE GAME', w / 2, h - 40);
-  if (t < 0.5 || (Math.random() < 0.04)) { fl = t < 0.5 ? 0.9 - t * 1.6 : 0.5; g.fillStyle = 'rgba(255,40,20,' + fl + ')'; g.fillRect(0, 0, w, h); }
-  g.fillStyle = 'rgba(0,0,0,.22)'; for (i = 0; i < h; i += 3) g.fillRect(0, i, w, 1);
-  for (i = 0; i < 160; i++) { g.fillStyle = 'rgba(255,230,220,' + Math.random() * 0.09 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+  g.fillStyle = 'rgba(0,0,0,.2)'; for (i = 0; i < h; i += 3) g.fillRect(0, i, w, 1);
+  for (i = 0; i < 120; i++) { g.fillStyle = 'rgba(255,230,220,' + Math.random() * 0.08 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
 }
 function acShow(why) {
   if (ac.shown) return; ac.shown = true; ac.why = why || 'CHEATING'; ac.t = 0;
@@ -7616,6 +7618,7 @@ function acShow(why) {
     ac.plane = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7875), new THREE.MeshBasicMaterial({ map: ac.tex, depthTest: false, depthWrite: false }));
     ac.plane.position.set(0, 0, -0.9); ac.plane.renderOrder = 1100; ac.plane.frustumCulled = false; camera.add(ac.plane);
   } catch (e) {}
+  try { wNoise(0.9, 4000, 0.5, 0, 'highpass'); wTone(90, 1.4, 'square', 0.28, 0); wTone(2600, 0.5, 'sawtooth', 0.2, 0, 900); } catch (e) {}
   try { wNoise(2.2, 220, 0.3, 0, 'lowpass'); wTone(55, 3, 'sawtooth', 0.2, 0); wTone(1800, 0.7, 'sawtooth', 0.14, 0, 300); setTimeout(function () { try { wTone(2200, 0.5, 'sawtooth', 0.12, 0, 400); } catch (e) {} }, 500); } catch (e) {}
 }
 function acClose() {
