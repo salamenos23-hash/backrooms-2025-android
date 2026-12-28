@@ -1030,7 +1030,7 @@ function buildLobbyWing(wood, woodD) {
   var wp = wSign('YOU ARE NOT EARLY. YOU ARE NOT LATE.', 2.4, 0.4, '#d8d0b0', '#2a2820', 'IBM Plex Mono, monospace'); lobFace(wp, T / 2 + 0.03, 2.4, 17.6, Math.PI / 2);
   } else buildMonLobby(wood, woodD);
   buildStaffRoom(wood, woodD);
-  if (!lobby.mon) drawShop();
+  if (!lobby.mon) { try { buildBundleDisplay(wood, woodD); } catch (e) { bd.on = false; } drawShop(); }
 }
 
 /* ====================================================================================================
@@ -3852,6 +3852,7 @@ function pressButton(id) {
   else if (id === 'join') { if (!lobby.pad && pub.show && pub.list.length) pubJoinSel(); else joinRoom(lobby.pad); }
   else if (id === 'pub') { if (net.role === 'host') setPublic(!pub.on); else if (net.role === 'none') quickPlay(); else setStatus('You are already in a room.', true); }
   else if (id === 'browse') { if (pub.show && pub.list.length > 1 && !pub.busy && net.role === 'none') { pub.sel = (pub.sel + 1) % pub.list.length; pubDom(); drawTv(); } else pubRefresh(); }
+  else if (id === 'bundle') bundleStandPress();
   else if (id.indexOf('shop') === 0 || id.indexOf('stand') === 0) shopPress(id);
   else if (id.indexOf('sp_') === 0) staffPress(id);
   else if (/^mk\d$/.test(id)) mkPress(+id.charAt(2));
@@ -6530,6 +6531,7 @@ function bunSync(force) {
   if (net.role === 'host') { me.held = bun.held; broadcastRoster(); } else sendHost({ t: 'held', held: bun.held });
 }
 function bunUpdate(dt) {
+  try { bdUpdate(dt); } catch (e) {}
   bun.sync -= dt; if (bun.sync <= 0) { bun.sync = 1.5; try { bunSync(false); } catch (e) {} }
   /* the item in my own left hand (VR controller, or bottom left of the view on a flat screen) */
   var want = null, id = bun.held;
@@ -6540,6 +6542,58 @@ function bunUpdate(dt) {
   if (want && !bun.node) { bun.node = makeHeld(id); bun.nodeFor = id; }
   if (want && bun.node.parent !== want) { if (bun.node.parent) bun.node.parent.remove(bun.node); want.add(bun.node); if (mode === 'xr') { bun.node.position.set(0, -0.02, -0.04); bun.node.rotation.set(-0.3, 0, 0); } else { bun.node.position.set(-0.3, -0.25, -0.55); bun.node.rotation.set(0.1, 0.3, 0); } }
   if (bun.node && bun.nodeFor === 'balloon') bun.node.rotation.z = Math.sin(performance.now() / 700) * 0.05;
+}
+/* ---------- the Starter Bundle showcase in the middle of the shop: a lit plinth, a mannequin that changes outfits, floating items, a sign and a redeem button ---------- */
+var bd = { on: false, av: null, g: null, orbit: [], ring: null, beam: null, t: 0, n: 0, cx: 18.6, cz: 12.4 };
+function bdDispose(o) { try { o.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); } catch (e) {} }
+function bdOutfit() {
+  var hats = ['crown', 'bunny', 'horns'], hid = hats[bd.n % 3], held = HELD[bd.n % HELD.length].id;
+  if (bd.av) { if (bd.av.g.parent) bd.av.g.parent.remove(bd.av.g); bdDispose(bd.av.g); bd.av = null; }
+  var a = makeAvatar(0xffc84a, { hat: hid, model: 'hazmat', gun: false, held: held });
+  a.th.set(bd.cx, 1.55, bd.cz); a.has = true; a.hasL = a.hasR = true; a.head.position.copy(a.th); a.ty = bd.t * 0.6; a.sh.visible = false;
+  if (a.g.parent) a.g.parent.remove(a.g); world.add(a.g); bd.av = a; bd.held = held; bd.hat = hid;
+}
+function buildBundleDisplay(wood, woodD) {
+  bd.on = true; bd.av = null; bd.orbit = []; bd.t = 0; bd.n = 0;
+  var cx = bd.cx, cz = bd.cz, i;
+  /* plinth, glowing ring, light beam */
+  wCy(world, 1.15, 1.25, 0.22, cx, 0.11, cz, wPm(0x1c1420, 0x0c0610, 80), 28); boxes.push({ x0: cx - 1.15, x1: cx + 1.15, z0: cz - 1.15, z1: cz + 1.15, y0: 0, y1: 0.3 });
+  wCy(world, 1.0, 1.0, 0.02, cx, 0.235, cz, new THREE.MeshBasicMaterial({ color: 0x2a1a3a }), 28);
+  bd.ring = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.025, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd24a })); bd.ring.rotation.x = Math.PI / 2; bd.ring.position.set(cx, 0.26, cz); world.add(bd.ring);
+  bd.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 2.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); bd.beam.position.set(cx, 1.55, cz); world.add(bd.beam);
+  var sp = new THREE.PointLight(0xffe2b0, 1.3, 7); sp.position.set(cx, 2.7, cz); world.add(sp); var sp2 = new THREE.PointLight(0xff7ad8, 0.6, 5); sp2.position.set(cx, 0.5, cz + 0.8); world.add(sp2);
+  /* orbiting items */
+  ['balloon', 'skull', 'eyeball', 'teddy', 'lantern', 'glowstick'].forEach(function (id, n) { var g = makeHeld(id); g.scale.setScalar(id === 'balloon' ? 0.9 : 1.5); world.add(g); bd.orbit.push({ g: g, a: n / 6 * Math.PI * 2, y: 1.0 + (n % 3) * 0.35, id: id }); });
+  /* sign */
+  var cv = document.createElement('canvas'); cv.width = 768; cv.height = 480; var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 480); gr.addColorStop(0, '#26123a'); gr.addColorStop(1, '#0e0618'); g.fillStyle = gr; g.fillRect(0, 0, 768, 480);
+  g.strokeStyle = '#ffd24a'; g.lineWidth = 8; g.strokeRect(10, 10, 748, 460); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#ffd24a'; g.font = '700 62px sans-serif'; g.fillText('STARTER BUNDLE', 384, 84); g.fillStyle = '#7dffb0'; g.font = '700 74px sans-serif'; g.fillText('ONLY $5', 384, 168);
+  g.fillStyle = '#ffffff'; g.font = '600 34px sans-serif'; g.fillText('1000 COINS', 384, 222);
+  g.fillStyle = '#f4d98a'; g.font = '500 28px sans-serif'; g.fillText('3 HATS: GOLD CROWN, BUNNY EARS, DEVIL HORNS', 384, 268);
+  g.fillText('8 THINGS TO HOLD IN YOUR HAND:', 384, 312); g.fillStyle = '#d8c8ff'; g.font = '500 25px sans-serif'; g.fillText('GLOW STICK  LANTERN  TEDDY  BALLOON', 384, 348); g.fillText('UMBRELLA  GOLD CANE  SKULL  EYEBALL', 384, 380);
+  g.fillStyle = '#ff9ad8'; g.font = '600 26px sans-serif'; g.fillText('GET A CODE FROM THE OWNER. PRESS REDEEM.', 384, 434);
+  var tx = new THREE.CanvasTexture(cv), board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.19), new THREE.MeshBasicMaterial({ map: tx })); board.rotation.y = Math.PI; board.position.set(cx, 1.85, 15.0); world.add(board);
+  var bf = new THREE.Mesh(new THREE.BoxGeometry(1.98, 1.27, 0.05), new THREE.MeshLambertMaterial({ color: 0x1a1208 })); bf.position.set(cx, 1.85, 15.03); world.add(bf);
+  [-0.85, 0.85].forEach(function (dx) { var p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 8), new THREE.MeshLambertMaterial({ color: 0x3a2412 })); p.position.set(cx + dx, 0.65, 15.05); world.add(p); });
+  /* redeem table and button */
+  addPiece(cx - 0.45, cx + 0.45, 0.0, 0.74, 14.0, 14.5, wood, true); addPiece(cx - 0.5, cx + 0.5, 0.74, 0.8, 13.95, 14.55, woodD);
+  addButton('bundle', 'REDEEM', cx, 14.25, 0.3, '#8a2fb5', '#ffffff');
+  bdOutfit();
+}
+function bdUpdate(dt) {
+  if (!bd.on || !bd.av || phase !== 'lobby') return;
+  bd.t += dt; var a = bd.av, i;
+  if (bd.t > (bd.n + 1) * 5) { bd.n++; bdOutfit(); a = bd.av; }
+  a.ty = bd.t * 0.6; var sy = Math.sin(a.ty), cy = Math.cos(a.ty);
+  a.th.set(bd.cx, 1.55 + Math.sin(bd.t * 1.3) * 0.03, bd.cz); a.tl.set(bd.cx - 0.32 * cy + 0.05 * sy, 1.05, bd.cz + 0.32 * sy + 0.05 * cy); a.tr.set(bd.cx + 0.32 * cy, 1.0, bd.cz - 0.32 * sy);
+  poseAvatar(a, 1, 0.08);
+  bd.ring.material.color.setHex(Math.floor(bd.t * 2) % 2 ? 0xffd24a : 0xff7ad8); bd.beam.material.opacity = 0.09 + Math.sin(bd.t * 2) * 0.03;
+  bd.orbit.forEach(function (o, n) { var an = o.a + bd.t * 0.5; o.g.position.set(bd.cx + Math.cos(an) * 1.7, o.y + Math.sin(bd.t * 1.5 + n) * 0.12, bd.cz + Math.sin(an) * 1.7); o.g.rotation.y = -an + Math.PI / 2; });
+}
+function bundleStandPress() {
+  if (bun.owned) { op.open = true; op.menu = true; op.page = 'bundle'; opRefresh(); hudMsg = 'YOU OWN THE BUNDLE'; hudMsgT = 2.5; return; }
+  if (mode === 'xr') { hudMsg = 'TAKE HEADSET OFF TO TYPE'; hudMsgT = 3; ownerNote('Take the headset off to type the code.'); return; }
+  openBundleEntry();
 }
 function shopItems() { return HATS.filter(function (h) { return h.shop; }); }
 function shopSave() { lsSet('bkrm_coins', String(shop.coins)); lsSet('bkrm_owned', JSON.stringify(shop.owned)); lsSet('bkrm_wear', shop.wear); }
