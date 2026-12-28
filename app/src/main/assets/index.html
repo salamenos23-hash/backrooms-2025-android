@@ -3125,7 +3125,7 @@ function limbMesh(mat, rTop, rBot) {
   var m = new THREE.Mesh(geo, mat); return m;
 }
 /* ---------- cosmetics: hats, blue cat model, galaxy gun ---------- */
-function sigOf(c) { return (c.hat || 'none') + '|' + (c.model || 'hazmat') + '|' + (c.gun ? 1 : 0) + '|' + (c.ham ? 1 : 0); }
+function sigOf(c) { return (c.hat || 'none') + '|' + (c.model || 'hazmat') + '|' + (c.gun ? 1 : 0) + '|' + (c.ham ? 1 : 0) + '|' + (c.held || 'none'); }
 function badgeTex(text, bg, fg) {
   var c = document.createElement('canvas'); c.width = 256; c.height = 96; var g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, 256, 96); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -3137,7 +3137,14 @@ function addHat(head, kind, color, y, z, sc) {
   var g = new THREE.Group(); g.position.set(0, y, z); g.scale.setScalar(sc); head.add(g);
   function M(c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 }); }
   var i, m;
-  if (kind === 'beta') {
+  if (kind === 'crown') {
+    var gm = M(0xe0b838, 0x4a3600); m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.07, 16, 1, true), new THREE.MeshLambertMaterial({ color: 0xe0b838, emissive: 0x4a3600, side: THREE.DoubleSide })); m.position.y = 0.04; g.add(m);
+    for (i = 0; i < 6; i++) { var an = i / 6 * Math.PI * 2; m = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 5), gm); m.position.set(Math.cos(an) * 0.145, 0.115, Math.sin(an) * 0.145); g.add(m); m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff3050 : 0x40c0ff })); m.position.set(Math.cos(an) * 0.15, 0.17, Math.sin(an) * 0.15); g.add(m); }
+  } else if (kind === 'bunny') {
+    for (i = -1; i <= 1; i += 2) { m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), M(0xf4eef2)); m.scale.set(0.55, 2.6, 0.35); m.position.set(i * 0.07, 0.2, 0); m.rotation.z = -i * 0.18; g.add(m); m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), M(0xf0a0b8)); m.scale.set(0.4, 2.2, 0.2); m.position.set(i * 0.07, 0.2, -0.012); m.rotation.z = -i * 0.18; g.add(m); }
+  } else if (kind === 'horns') {
+    for (i = -1; i <= 1; i += 2) { m = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.17, 8), M(0xc01818, 0x300000)); m.position.set(i * 0.085, 0.11, 0); m.rotation.z = -i * 0.35; g.add(m); }
+  } else if (kind === 'beta') {
     var capM = M(color);
     m = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), capM); m.position.set(0, 0, 0.005); g.add(m);
     m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 18, 1, false, Math.PI / 2, Math.PI), capM); m.position.set(0, 0.002, 0); m.rotation.x = -0.15; g.add(m);
@@ -3376,6 +3383,7 @@ function animAvatar(a) {
 
 function makeAvatar(color, cos) {
   var a = makeAvatarBase(color, cos);
+  try { if (cos && cos.held && cos.held !== 'none' && a.hl && a.hl.add) a.hl.add(makeHeld(cos.held)); } catch (e) {}
   var mdl = (cos && cos.model) || 'hazmat';
   realize(a.g, mdl === 'sovereign' ? { kind: 'chit', shine: 90, spec: 0xb0b0b8, bump: 0.5 } : mdl === 'gorilla' ? { kind: 'fur', shine: 14, bump: 1.2 } : (mdl === 'cat' ? { kind: 'fur', shine: 10, bump: 1.0 } : { kind: 'cloth', shine: 30, bump: 0.8 }));
   return a;
@@ -3492,7 +3500,7 @@ var selfAv = null;
 function updateSelf() {
   if (mode !== 'xr' || iAmMonster() || iAmDead()) { if (selfAv) selfAv.g.visible = false; if (!iAmMonster()) claws.forEach(function (c) { c.visible = false; }); return; }
   claws.forEach(function (c) { c.visible = false; });
-  var want = myCos();
+  var want = myCos(); want.held = 'none';
   if (selfAv && selfAv.sig !== sigOf(want)) { scene.remove(selfAv.g); selfAv = null; }
   if (!selfAv) {
     var col = COLORS[0]; net.roster.forEach(function (r) { if (r.id === net.id) col = r.color; });
@@ -3566,7 +3574,7 @@ function hostRecv(conn, msg) {
     if (phase === 'game') conn.send({ t: 'start', run: run, mode: gameMode, monster: hunt.monster });
   } else if (msg.t === 'pos' && conn._id) {
     net.poses[conn._id] = msg.p; net.seen[conn._id] = { v: msg.s, t: performance.now() }; try { acHostPos(conn._id, msg.p, conn); } catch (e) {}
-  } else if (conn._id && (msg.t === 'auth' || msg.t === 'cos' || msg.t === 'zap' || msg.t === 'kick' || msg.t === 'mkv' || msg.t === 'hold' || msg.t === 'rip' || msg.t === 'adm' || msg.t === 'sov' || msg.t === 'wear')) {
+  } else if (conn._id && (msg.t === 'auth' || msg.t === 'cos' || msg.t === 'zap' || msg.t === 'kick' || msg.t === 'mkv' || msg.t === 'hold' || msg.t === 'rip' || msg.t === 'adm' || msg.t === 'sov' || msg.t === 'wear' || msg.t === 'held')) {
     hostCmd(conn._id, msg);
   } else if (msg.t === 'gore' && conn._id && Array.isArray(msg.p) && msg.p.length === 3) {
     var gp = [+msg.p[0] || 0, +msg.p[1] || 0, +msg.p[2] || 0], gm = { t: 'gorefx', p: gp };
@@ -4058,6 +4066,7 @@ var HATS = [
   { id: 'cone', name: 'TRAFFIC CONE', priv: false, shop: true, price: 30 }, { id: 'propeller', name: 'PROPELLER CAP', priv: false, shop: true, price: 40 },
   { id: 'headlamp', name: 'HEADLAMP', priv: false, shop: true, price: 50 }, { id: 'topper', name: 'TOP HAT', priv: false, shop: true, price: 60 },
   { id: 'halo', name: 'HALO', priv: false, shop: true, price: 80 }, { id: 'wizard', name: 'WIZARD HAT', priv: false, shop: true, price: 100 },
+  { id: 'crown', name: 'GOLD CROWN', priv: false, bundle: true }, { id: 'bunny', name: 'BUNNY EARS', priv: false, bundle: true }, { id: 'horns', name: 'DEVIL HORNS', priv: false, bundle: true },
   { id: 'mod', name: 'MODERATOR HAT', priv: true }, { id: 'coowner', name: 'CO-OWNER HAT', priv: true }, { id: 'admin', name: 'ADMIN HAT', priv: true }
 ];
 var MODELS = [{ id: 'hazmat', name: 'HAZMAT SUIT' }, { id: 'sovereign', name: 'IRON SOVEREIGN' }, { id: 'gorilla', name: 'GORILLA' }, { id: 'cat', name: 'BLUE RUSSIAN CAT' }];
@@ -4084,7 +4093,7 @@ function myEntry() {
   if (net.role === 'none') return ownerLocal ? { owner: true, hat: prefCos.hat, model: prefCos.model, gun: prefCos.gun } : { owner: false, hat: shop.wear, model: 'hazmat', gun: false };
   return rosterById(net.id) || { owner: false, hat: shop.wear, model: 'hazmat', gun: false };
 }
-function myCos() { var e = myEntry(); return { hat: e.hat, model: e.model, gun: !!e.gun, ham: !!e.ham }; }
+function myCos() { var e = myEntry(); return { hat: e.hat, model: e.model, gun: !!e.gun, ham: !!e.ham, held: e.held || bun.held }; }
 function isOwner() { return !!myEntry().owner; }
 function myId() { return net.id || 'solo'; }
 function avatarOf(id) { return id === myId() ? (mode === 'xr' && selfAv && selfAv.has ? selfAv : null) : net.avatars[id]; }
@@ -4106,8 +4115,13 @@ function hostCmd(sid, msg) {
     var mvv = Math.floor(+msg.vote); e.vote = isFinite(mvv) && mvv >= 0 && mvv < LEVELS.length ? mvv : -1;
     broadcastRoster(); return;
   }
+  if (msg.t === 'held') {
+    var hh2 = String(msg.held); if (hh2 !== 'none' && !HELD.some(function (h) { return h.id === hh2; })) return;
+    var hn2 = performance.now(); if (lastCmd[sid + 'h'] && hn2 - lastCmd[sid + 'h'] < 300) return; lastCmd[sid + 'h'] = hn2;
+    e.held = hh2; broadcastRoster(); return;
+  }
   if (msg.t === 'wear') {
-    var wh = String(msg.hat); if (wh !== 'none' && !HATS.some(function (h) { return h.id === wh && h.shop; })) return;
+    var wh = String(msg.hat); if (wh !== 'none' && !HATS.some(function (h) { return h.id === wh && (h.shop || h.bundle); })) return;
     var wn = performance.now(); if (lastCmd[sid + 'w'] && wn - lastCmd[sid + 'w'] < 300) return; lastCmd[sid + 'w'] = wn;
     e.hat = wh; broadcastRoster(); return;
   }
@@ -4185,6 +4199,12 @@ function secToggle(k) {
 }
 function secLock() {
   sec.on = sec.fly = sec.noclip = false; if (sec.invis) { sec.invis = false; if (net.role !== 'none') sendHost({ t: 'sec', invis: false }); } secCode = ''; lsSet('bkrm_sec', null); op.page = 'set'; opRefresh(); ownerNote('Secret powers locked.');
+}
+function openBundleEntry() {
+  if (mode === 'xr') { ownerNote('Take the headset off to type the code.'); return; }
+  bun.mode = true; op.open = false; opRefresh();
+  dom.auth.querySelector('h3').textContent = 'REDEEM BUNDLE CODE'; dom.auth.className = 'show'; dom.msg.textContent = ''; dom.code.value = '';
+  setTimeout(function () { try { dom.code.focus(); } catch (e) {} }, 30);
 }
 function openSecEntry() {
   if (mode === 'xr') { ownerNote('Take the headset off to type it once.'); return; }
@@ -4297,11 +4317,31 @@ function pageItems() {
     it.push({ label: 'RESUME', kind: 'back', act: function () { op.open = false; op.menu = false; opRefresh(); } });
     it.push({ label: phase === 'lobby' ? 'YOU ARE IN THE LOBBY' : (net.role === 'none' ? 'BACK TO LOBBY' : 'LEAVE ROOM, BACK TO LOBBY'), kind: phase === 'lobby' ? 'dim' : 'danger', act: function () { if (phase === 'lobby') return; op.open = false; op.menu = false; leaveRoom(); if (phase === 'game') enterLobby(); opRefresh(); } });
     if (net.role !== 'none') it.push({ label: 'LEAVE ROOM', act: function () { op.open = false; op.menu = false; leaveRoom(); opRefresh(); } });
+    it.push(go('STARTER BUNDLE', 'bundle'));
     it.push(go('TAPES  ' + tapeCount() + ' / ' + TAPE_TXT.length, 'tapes'));
     it.push({ label: 'SHORT PLAYER MODE', right: shortMode ? 'ON' : 'OFF', kind: shortMode ? 'on' : '', act: function () { shortMode = !shortMode; lsSet('bkrm_short', shortMode ? '1' : '0'); opRefresh(); } });
     it.push({ label: 'GORE', right: goreOn ? 'ON' : 'OFF', kind: goreOn ? 'on' : '', act: function () { toggleGore(); opRefresh(); } });
     it.push({ label: 'FEAR AND HALLUCINATIONS', right: DREAD_OFF ? 'OFF' : 'ON', kind: DREAD_OFF ? '' : 'on', act: function () { DREAD_OFF = !DREAD_OFF; opRefresh(); } });
     if (isOwner()) it.push({ label: 'OWNER PANEL', act: function () { op.menu = false; op.page = 'main'; opRefresh(); } });
+  } else if (p === 'bundle') {
+    var bk = { label: 'BACK', kind: 'back', act: function () { op.page = 'menu'; opRefresh(); } };
+    if (!bun.owned) {
+      op.title = 'STARTER BUNDLE  $5'; op.sub = '1000 COINS + 3 HATS + 8 HOLDABLE ITEMS.\nGET A CODE FROM THE OWNER, THEN REDEEM IT HERE.';
+      it.push({ label: 'REDEEM CODE', act: function () { openBundleEntry(); } });
+      it.push({ label: 'HATS: GOLD CROWN, BUNNY EARS, DEVIL HORNS', kind: 'dim', act: function () {} });
+      it.push({ label: 'HOLD: GLOW STICK, LANTERN, TEDDY, BALLOON', kind: 'dim', act: function () {} });
+      it.push({ label: 'HOLD: UMBRELLA, GOLD CANE, SKULL, EYEBALL', kind: 'dim', act: function () {} });
+      it.push({ label: 'CODES ARE TYPED ON A FLAT SCREEN, NOT IN VR', kind: 'dim', act: function () {} });
+      it.push(bk);
+    } else {
+      op.title = 'STARTER BUNDLE'; op.sub = 'YOU HAVE ' + shop.coins + ' COINS.  PICK WHAT TO HOLD AND WEAR. EVERYONE SEES IT.';
+      it.push({ label: 'HOLD NOTHING', right: bun.held === 'none' ? 'ON' : '', kind: bun.held === 'none' ? 'on' : '', act: function () { bunSetHeld('none'); opRefresh(); } });
+      HELD.forEach(function (h) { it.push({ label: 'HOLD: ' + h.name, right: bun.held === h.id ? 'HOLDING' : '', kind: bun.held === h.id ? 'on' : '', act: function () { bunSetHeld(h.id); opRefresh(); } }); });
+      it.push({ label: 'TAKE HAT OFF', right: shop.wear === 'none' ? 'ON' : '', kind: shop.wear === 'none' ? 'on' : '', act: function () { bunSetHat('none'); opRefresh(); } });
+      HATS.filter(function (h) { return h.bundle; }).forEach(function (h) { it.push({ label: 'WEAR: ' + h.name, right: shop.wear === h.id ? 'WEARING' : '', kind: shop.wear === h.id ? 'on' : '', act: function () { bunSetHat(h.id); opRefresh(); } }); });
+      it.push({ label: 'REDEEM ANOTHER CODE (+1000 COINS)', act: function () { openBundleEntry(); } });
+      it.push(bk);
+    }
   } else if (p === 'tapes') {
     op.title = 'FOUND TAPES'; op.sub = tapeCount() + ' OF ' + TAPE_TXT.length + ' FOUND. PICK ONE TO WATCH.';
     TAPE_TXT.forEach(function (tx, ti) { var got = !!tapes.got[ti]; it.push({ label: 'TAPE ' + (ti + 1) + '  ' + LEVELS[ti].sub, right: got ? 'PLAY' : 'NOT FOUND', kind: got ? '' : 'dim', act: function () { if (!got) return; op.open = false; op.menu = false; opRefresh(); showTape(ti); } }); });
@@ -4323,6 +4363,7 @@ function pageItems() {
     op.title = 'SPECIAL TOOLS'; op.sub = 'GALAXY GUN / KICK HAMMER: TRIGGER OR F.  SOVEREIGN: Z/X LASERS, G RIPS A HEAD';
     it.push({ label: 'GALAXY GUN', right: cos.gun ? 'EQUIPPED' : 'EQUIP', kind: cos.gun ? 'on' : '', act: function () { requestCos({ gun: !cos.gun }); } });
     it.push({ label: 'IRON SOVEREIGN', right: cos.model === 'sovereign' ? 'ACTIVE' : 'BECOME', kind: cos.model === 'sovereign' ? 'on' : '', act: function () { requestCos({ model: cos.model === 'sovereign' ? 'hazmat' : 'sovereign' }); } });
+    it.push({ label: 'GIVE ME THE STARTER BUNDLE (TEST)', right: bun.owned ? 'OWNED' : '', act: function () { bunGrant(); ownerNote('Bundle unlocked: +1000 coins.'); opRefresh(); } });
     it.push({ label: 'GIVE ME 100 COINS', act: function () { shop.coins += 100; shopSave(); ownerNote('+100 coins. You have ' + shop.coins + '.'); } });
     it.push({ label: 'INFINITE PISTOL AMMO', right: pst.inf ? 'ON' : 'OFF', kind: pst.inf ? 'on' : '', act: function () { pst.inf = !pst.inf; pst.ammo = pst.max; opRefresh(); } });
     it.push({ label: 'KICK HAMMER', right: ham.on ? 'EQUIPPED' : 'EQUIP', kind: ham.on ? 'on' : '', act: function () { hamToggle(); opRefresh(); } });
@@ -4668,7 +4709,7 @@ window.addEventListener('keydown', function (e) { if (e.code in sovKeys || e.cod
 window.addEventListener('keyup', function (e) { if (e.code in sovKeys) sovKeys[e.code] = false; if (e.code === 'KeyG') sovKeys.KeyG = false; });
 window.addEventListener('blur', function () { sovKeys.KeyZ = sovKeys.KeyX = sovKeys.KeyG = false; });
 function ownerKey(e) {
-  if (e.code === 'Escape') { if (op.open) { op.open = false; opRefresh(); return true; } if (dom.auth.className) { dom.auth.className = ''; if (secMode) { secMode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; } return true; } return false; }
+  if (e.code === 'Escape') { if (op.open) { op.open = false; opRefresh(); return true; } if (dom.auth.className) { dom.auth.className = ''; if (bun.mode) { bun.mode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; } if (secMode) { secMode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; } return true; } return false; }
   if (e.code === 'KeyO') { e.preventDefault(); ownerBtnClick(); return true; }
   if (e.code === 'KeyG' && mode === 'desk' && !op.open && isOwner()) { pstReload(); return true; }
   if (e.code === 'KeyF' && mode === 'desk' && !op.open) { viewFwd(tmpB); headWorld(tmpA); useRight(tmpA.clone(), tmpB.clone()); return true; }
@@ -4682,11 +4723,21 @@ function ownerBtnClick() {
   else { dom.auth.className = 'show'; dom.msg.textContent = ''; dom.code.value = ''; setTimeout(function () { try { dom.code.focus(); } catch (e) {} }, 30); }
 }
 dom.btn.addEventListener('click', ownerBtnClick);
-dom.x.addEventListener('click', function () { dom.auth.className = ''; if (secMode) { secMode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; op.open = true; op.page = 'sec'; opRefresh(); } });
+dom.x.addEventListener('click', function () { dom.auth.className = ''; if (bun.mode) { bun.mode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; } if (secMode) { secMode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; op.open = true; op.page = 'sec'; opRefresh(); } });
 dom.code.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') dom.go.click(); });
 dom.go.addEventListener('click', function () {
   var code = dom.code.value.trim().toUpperCase();
   dom.msg.textContent = 'Checking...'; dom.go.disabled = true;
+  if (bun.mode) {
+    bunRedeem(code).then(function (res) { setTimeout(function () {
+      dom.go.disabled = false;
+      if (res === 'bad') { dom.msg.textContent = 'That code is not valid.'; return; }
+      if (res === 'used') { dom.msg.textContent = 'This code was already used on this device.'; return; }
+      bun.mode = false; dom.auth.querySelector('h3').textContent = 'OWNER ACCESS'; dom.auth.className = '';
+      op.open = true; op.menu = true; op.page = 'bundle'; opRefresh(); ownerNote('Bundle unlocked! +1000 coins.');
+    }, 400); }).catch(function () { dom.go.disabled = false; dom.msg.textContent = 'Needs a secure (https) page.'; });
+    return;
+  }
   if (secMode) {
     verifySec(code).then(function (ok) { setTimeout(function () {
       dom.go.disabled = false;
@@ -6426,6 +6477,70 @@ function doAdm(sid, msg) {
 }
 
 /* ---------- the lobby shop and cosmetic stand: earn coins by escaping, buy hats at the counter, wear them from the stand ---------- */
+/* ====================================================================================================
+   STARTER BUNDLE ($5): 1000 coins, 3 hats and 8 holdables. Unlocked with a redeem code typed in the pause menu.
+   Only hashes of the codes are stored in the game, never the codes. A code works once per device.
+   ==================================================================================================== */
+var BUNDLE_HASHES = ["3e44e8d0f35fc118e03962cfe32ca0426fde1f735cd1cac13019643c659aa503", "a2515cc625409780524c87225c529d40d7318ebab3f7d66937f5db4989c809a4", "9729cc321772a9108b0e159252c3b47af7c4fb97746f3506bb11ba8d3979372e", "cb2d09aa5d3c8f28c11f4b236da285da723cb2d917c438932127f23ef89dc734", "23277d2629c9470d98118ed8bdd9882b059aa7a6c2451a2b659927028db9e5ea", "22a16fc1b891ac7859ea03d6f4584e0a4f13e4d3a184753e59a027495b62f841", "dbd6490402c01f9bf3d04e2d53f4bcd46e59f3b40c4aa4b62d8df0e9b09c4851", "647cc5c4483d5889a5390683f592f74cb102cd7898b655f33ac8fb8fd77983a8", "e6257949e160c13373812375c9419d2818c4e5201f427a34af6cfc996b1a948e", "d2b0e31f8dfb6f3a49d05bee657952a31c22ddcff952aeefa5fb6d80e0329014", "a1d88aec04436b2db23f03b15cb46edce60135cc8d498418e8f8eda97ce3fa3b", "06ef6ba59a5318ee53191f1c39c5e9d4893bf986fa7c5ae05d7a25980b117bac", "4ddf8aa8dcba5bfa0c700549e975ec879d3f67db040cc5f895f75173a8cbeea5", "9e8414815badb80e6b0690979c678f95e277d2e160be9eef868045d8ffe65a2c", "0c00636254a7dfa87982edec77e0635a87d7832f39fb862a312b51bc583584f1", "c854a0038742af9dd0335b801bb69b63a5cea15b4cf79aa85c1f8ce458797167", "b8b28ac92a107b86b1ef9a86251a8112fabc27a422433460955331745596779d", "4dcb122fbe41f556799b54e7eb7c37bdef2a6011edc502f5bc40f137cbedc021", "0f85188e39b5f1e957218ad3113c36ee9614cf8c9632d8118ce62238a5823a27", "c5763b18428511ab9d13f709c354f3e1fb3709219a59758cd824da5bcac8c56c", "87f53dda9b47f832dc989fa1510ffb9a1e6e08bca25cc0ed485a6ed5c430ca2a", "6e223abd9731b3314660836c82701612851ee819003435ea82a7277a6fcb51f2", "1ac143c6c17123252cb81e0f8d02a9d7cf0c14efbb3c22facab04aa2adde3c20", "d544a10cc866fb835b0ca88fd68d8b530684900a2b1da8e35ce7e2dcf4c72a26", "2e472d6caefa9cdbf341972183b34c8dac73ae190cd80eff3f158d1d66390693", "22b187f56ecdc30cf20a614ad66f2fb5723cb0072be64a6de310714480ed0bc4", "38d50d1b02cb69a653d90375d74914276147c927797f0aff4d9ea8e7e4e758ef", "6332206ffa0240086e241337d326e429e7dbd3a5712516573e9bcf46644c24ed", "3da23f5f38db6f3d815b0b56b53ef7f395d47840282bb272faa3cd548a969e74", "41770b4392765acedd193c191113bf93ca2c3fbb045249fd38593df0e0d6af6b", "9cfd2d4a2af4dc44c0bd9c60e5e7c07e183ed605c2d314a56faef00a8a04b4c5", "351fcb97699e956adab19152be8bc261c7c8b074dbffaaa54048999e9b07544f", "c83367e0a421512515ec9f975c0e5c32cc9f8e7017cc616ef87f2ce0f18fdcb3", "630b4a00391ca4248430e793e22868f0fcd686f0de8e27ac5667befbc544c246", "8003c3b84fdbbe5baadc3f3adc284f29d44fb2ffef7f855312693a1dd9f7184b", "d71d2278265bfc45ff5648ef51251f45719f3ad556d362a6962404ab3dadf338", "4ca6b8cd663871f98b30f47fcadc526ff2a4ab41556343814e2ffa665e4427a7", "75e713855d563740a9043ec95f06e0dbeea4c8cf3aeb06579cadba0e3565252e", "6872baa29740ddc51ee6d9d8734241d66e8ff5ca08aeab0f4262874a7b644142", "d2421e0f7f396e85e92acaacd1e7ef2567d053c13cef9c10d1b048a5dc311114", "e9249c663be3c7110999f020ab826ea44cdd7037191daa3cb0552b16907244e0", "58dc7e1625d36962e7c30ccb7162dabb97d9fa643515522012426a047e742a33", "d1111d9f4da8272e4323630727ce6ac40a289b811e31eec8ae7b50e9e1e7bb2f", "4df524d4dc214d47436dc0197ed40a2ec78742dceb9d640bb1df7d603e55ee0d", "f5ec88a83a3e0cded04ba14f41d24abe1a0d836fc61e21e39a2b191f44b1a24e", "db7813c86a41271e174155f3cdf934c09dd8f009adebcebec7c96607271f280f", "5df6ed6b09d52b4546fca1240bcbae6b8f6fbb726544de0fdb47c4f158b41125", "bac44662bcccfc0acd8a6e6a9663a577d56e8f19731f51b08e7b819f8c3a2098", "b06d1d9d379c9c1437f5c2e9e03cf53ee8695fe1effde8d17bcd1b3d9cb12df3", "2a2c90b05783c4e363ac9bbf218ba37c10ad101a36de02523ff80d4017f182d6"];
+var HELD = [{ id: 'glowstick', name: 'GLOW STICK' }, { id: 'lantern', name: 'LANTERN' }, { id: 'teddy', name: 'TEDDY BEAR' }, { id: 'balloon', name: 'RED BALLOON' }, { id: 'umbrella', name: 'UMBRELLA' }, { id: 'cane', name: 'GOLD CANE' }, { id: 'skull', name: 'SKULL' }, { id: 'eyeball', name: 'EYEBALL' }];
+var bun = { owned: lsGet('bkrm_bundle') === '1', held: lsGet('bkrm_held') || 'none', used: [], sync: 0, mode: false, node: null, nodeFor: '' };
+try { bun.used = JSON.parse(lsGet('bkrm_codes_used') || '[]'); } catch (e) { bun.used = []; }
+if (!HELD.some(function (h) { return h.id === bun.held; })) bun.held = 'none';
+function makeHeld(id) {
+  var g = new THREE.Group(), i;
+  function M(c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 }); }
+  function add(geo, mat, x, y, z) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }
+  if (id === 'glowstick') { var gs = add(new THREE.CylinderGeometry(0.013, 0.013, 0.24, 8), new THREE.MeshBasicMaterial({ color: 0x66ff88 }), 0, 0.02, -0.06); gs.rotation.x = Math.PI / 2 + 0.35; add(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.25, depthWrite: false }), 0, 0.02, -0.12); }
+  else if (id === 'lantern') { add(new THREE.TorusGeometry(0.05, 0.005, 6, 14, Math.PI), M(0x2a2a2a), 0, -0.02, 0).rotation.z = 0; add(new THREE.BoxGeometry(0.09, 0.015, 0.09), M(0x222222), 0, -0.09, 0); add(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 10), new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.9 }), 0, -0.15, 0); add(new THREE.BoxGeometry(0.1, 0.015, 0.1), M(0x222222), 0, -0.21, 0); add(new THREE.SphereGeometry(0.012, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, -0.15, 0); }
+  else if (id === 'teddy') { var br = M(0x8a5a32), lt = M(0xc9a074); add(new THREE.SphereGeometry(0.06, 10, 8), br, 0, 0.02, -0.04); add(new THREE.SphereGeometry(0.045, 10, 8), br, 0, 0.1, -0.04); add(new THREE.SphereGeometry(0.015, 6, 5), br, -0.035, 0.14, -0.04); add(new THREE.SphereGeometry(0.015, 6, 5), br, 0.035, 0.14, -0.04); add(new THREE.SphereGeometry(0.02, 8, 6), lt, 0, 0.095, -0.08); add(new THREE.SphereGeometry(0.006, 6, 5), M(0x111111), -0.016, 0.112, -0.082); add(new THREE.SphereGeometry(0.006, 6, 5), M(0x111111), 0.016, 0.112, -0.082); add(new THREE.SphereGeometry(0.02, 8, 6), br, -0.06, 0.02, -0.06); add(new THREE.SphereGeometry(0.02, 8, 6), br, 0.06, 0.02, -0.06); add(new THREE.SphereGeometry(0.02, 8, 6), br, -0.03, -0.04, -0.06); add(new THREE.SphereGeometry(0.02, 8, 6), br, 0.03, -0.04, -0.06); }
+  else if (id === 'balloon') { var bl = add(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshPhongMaterial({ color: 0xe03030, shininess: 90 }), 0, 0.62, 0); bl.scale.y = 1.2; add(new THREE.ConeGeometry(0.015, 0.03, 6), M(0xe03030), 0, 0.47, 0).rotation.x = Math.PI; add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.46, 4), M(0xeeeeee), 0, 0.23, 0); }
+  else if (id === 'umbrella') { add(new THREE.CylinderGeometry(0.008, 0.008, 0.78, 6), M(0x222222), 0, 0.25, 0); var cn = add(new THREE.ConeGeometry(0.42, 0.2, 14, 1, true), new THREE.MeshLambertMaterial({ color: 0xb02020, side: THREE.DoubleSide }), 0, 0.58, 0); add(new THREE.SphereGeometry(0.015, 6, 5), M(0x222222), 0, 0.69, 0); add(new THREE.TorusGeometry(0.03, 0.007, 6, 10, Math.PI), M(0x222222), 0.03, -0.14, 0).rotation.z = Math.PI; }
+  else if (id === 'cane') { add(new THREE.CylinderGeometry(0.012, 0.012, 0.85, 8), M(0x3a2414), 0, 0.12, 0); add(new THREE.SphereGeometry(0.035, 10, 8), M(0xd9b13a, 0x3a2c00), 0, 0.56, 0); add(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 8), M(0xd9b13a, 0x3a2c00), 0, 0.53, 0); }
+  else if (id === 'skull') { add(new THREE.SphereGeometry(0.075, 12, 10), M(0xe8e2d0), 0, 0.04, -0.04); add(new THREE.BoxGeometry(0.07, 0.04, 0.06), M(0xe0d9c4), 0, -0.04, -0.03); add(new THREE.SphereGeometry(0.02, 8, 6), M(0x050505), -0.03, 0.05, -0.1); add(new THREE.SphereGeometry(0.02, 8, 6), M(0x050505), 0.03, 0.05, -0.1); add(new THREE.ConeGeometry(0.008, 0.02, 4), M(0x050505), 0, 0.02, -0.112).rotation.x = -Math.PI / 2; for (i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.008, 0.015, 0.008), M(0xcfc8b4), i * 0.014, -0.065, -0.058); }
+  else if (id === 'eyeball') { add(new THREE.SphereGeometry(0.065, 14, 10), M(0xf2efe8), 0, 0.04, -0.04); var ir = add(new THREE.CircleGeometry(0.03, 14), new THREE.MeshBasicMaterial({ color: 0x2a78c8 }), 0, 0.04, -0.1045); ir.rotation.y = Math.PI; var pu = add(new THREE.CircleGeometry(0.014, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }), 0, 0.04, -0.1052); pu.rotation.y = Math.PI; add(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4), M(0xa03030), 0.02, -0.03, 0.0).rotation.x = 0.4; }
+  return g;
+}
+function bunHash(code) {
+  var n = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!(window.crypto && window.crypto.subtle)) return Promise.reject(new Error('nosubtle'));
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode('BKRM-BUNDLE:' + n)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+}
+function bunGrant() {
+  bun.owned = true; lsSet('bkrm_bundle', '1');
+  shop.coins += 1000;
+  ['crown', 'bunny', 'horns'].forEach(function (h) { if (shop.owned.indexOf(h) < 0) shop.owned.push(h); });
+  shopSave();
+}
+function bunRedeem(code) {
+  return bunHash(code).then(function (h) {
+    if (BUNDLE_HASHES.indexOf(h) < 0) return 'bad';
+    if (bun.used.indexOf(h) >= 0) return 'used';
+    bun.used.push(h); lsSet('bkrm_codes_used', JSON.stringify(bun.used)); bunGrant(); return 'ok';
+  });
+}
+function bunSetHeld(id) { bun.held = id; lsSet('bkrm_held', id); bunSync(true); }
+function bunSetHat(id) {
+  if (net.role === 'none' || !isOwner()) { shop.wear = id; shopSave(); }
+  else { shop.wear = id; shopSave(); requestCos({ hat: id }); }
+  hudMsg = id === 'none' ? 'HAT OFF' : 'HAT ON'; hudMsgT = 1.5; shop.sync = 0;
+}
+function bunSync(force) {
+  if (net.role === 'none') return;
+  var me = rosterById(net.id); if (!me || (me.held || 'none') === bun.held) return;
+  if (net.role === 'host') { me.held = bun.held; broadcastRoster(); } else sendHost({ t: 'held', held: bun.held });
+}
+function bunUpdate(dt) {
+  bun.sync -= dt; if (bun.sync <= 0) { bun.sync = 1.5; try { bunSync(false); } catch (e) {} }
+  /* the item in my own left hand (VR controller, or bottom left of the view on a flat screen) */
+  var want = null, id = bun.held;
+  if (id !== 'none' && !op.open && !iAmMonster() && (mode === 'xr' || mode === 'desk')) {
+    if (mode === 'xr') { for (var n = 0; n < 2; n++) { var s = ctrls[n].userData.src; if (s && s.handedness === 'left') want = ctrls[n]; } if (!want) want = ctrls[0]; } else want = camera;
+  }
+  if (bun.node && (bun.nodeFor !== id || !want)) { if (bun.node.parent) bun.node.parent.remove(bun.node); bun.node = null; bun.nodeFor = ''; }
+  if (want && !bun.node) { bun.node = makeHeld(id); bun.nodeFor = id; }
+  if (want && bun.node.parent !== want) { if (bun.node.parent) bun.node.parent.remove(bun.node); want.add(bun.node); if (mode === 'xr') { bun.node.position.set(0, -0.02, -0.04); bun.node.rotation.set(-0.3, 0, 0); } else { bun.node.position.set(-0.3, -0.25, -0.55); bun.node.rotation.set(0.1, 0.3, 0); } }
+  if (bun.node && bun.nodeFor === 'balloon') bun.node.rotation.z = Math.sin(performance.now() / 700) * 0.05;
+}
 function shopItems() { return HATS.filter(function (h) { return h.shop; }); }
 function shopSave() { lsSet('bkrm_coins', String(shop.coins)); lsSet('bkrm_owned', JSON.stringify(shop.owned)); lsSet('bkrm_wear', shop.wear); }
 function hatName(id) { if (id === 'none') return 'NO HAT'; var h = HATS.filter(function (x) { return x.id === id; })[0]; return h ? h.name : 'NO HAT'; }
@@ -8120,7 +8235,7 @@ function frame() {
   if (flash.material.opacity > 0) flash.material.opacity = Math.max(0, flash.material.opacity - dt * 0.9);
   if (mode === 'xr' || mode === 'desk') {
     runTime += dt;
-    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { pistolUpdate(dt); } catch (e) {} try { punishUpdate(dt); } catch (e) {} try { trollUpdate(dt); } catch (e) {} try { l94Update(dt); } catch (e) {} try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
+    gripFrame(dt); updateSelf(); ownerUpdate(dt); hamUpdate(dt); touchUpdate(dt); vhsUpdate(dt); sovUpdate(dt); shopSync(dt); dreadUpdate(dt); mallUpdate(dt); tapesUpdate(dt); almUpdate(dt); fairUpdate(dt); ambUpdate(dt); storyUpdate(dt); try { bkUpdate(dt); } catch (e) {} perfUpdate(dt); try { pistolUpdate(dt); } catch (e) {} try { bunUpdate(dt); } catch (e) {} try { punishUpdate(dt); } catch (e) {} try { trollUpdate(dt); } catch (e) {} try { l94Update(dt); } catch (e) {} try { acUpdate(dt); } catch (e) {} finalUpdate(dt); endUpdate(dt);
     if (phase === 'game') { updateEntity(dt); checkExit(dt); updateHud(dt); }
     else lobbyUpdate(dt);
     netTick(dt);
