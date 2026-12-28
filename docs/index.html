@@ -240,7 +240,7 @@ window.addEventListener('load',function(){
         <button id="btnVR" type="button" class="mn-b mn-primary" disabled><b>Checking for VR</b><small>Quest, headset browsers</small></button>
         <button id="btnPhone" type="button" class="mn-b"><b>Play on phone</b><small>Touch controls</small></button>
         <button id="btnDesk" type="button" class="mn-b"><b>Play on desktop</b><small>WASD + mouse</small></button>
-        <button id="btnStory" type="button" class="mn-b"><b>Story mode: B-SYNC</b><small>Solo, desktop or phone</small></button>
+        <button id="btnStory" type="button" class="mn-b"><b>Story mode: ASYNC</b><small>Solo, desktop or phone</small></button>
       </div>
       <p id="vrNote"></p>
       <ul class="mn-chips"><li>Online rooms</li><li>Be the monster</li><li>Voice chat</li><li>5 levels</li></ul>
@@ -5343,7 +5343,7 @@ function anUpdate(dt) {
 }
 
 /* ====================================================================================================
-   STORY MODE: B-SYNC. You are a junior systems researcher at the B-SYNC Research Annex (Bridge Synchronization).
+   STORY MODE: ASYNC. You are a junior systems researcher at the Async Research Institute, March 1990, the week the Threshold is open for tests.
    Four chapters, original characters, all lines are timed subtitles so it plays the same on desktop, phone and VR.
    Walk up to people to talk to them. Walk over things to pick them up. No buttons needed.
    ==================================================================================================== */
@@ -5384,7 +5384,7 @@ PLANS.bsync = {
   }
 };
 PLANS.bsync.hallsHas = function (id) { return PLANS.bsync.halls.indexOf(id) >= 0; };
-GRADES['B-SYNC ANNEX'] = '';
+GRADES['ASYNC FACILITY'] = '';
 /* ====================================================================================================
    NEW STORY-ONLY LEVELS AND MONSTERS: THE SEAM (maze + halls into big rooms), THE RELAY, THE DORMITORY, THE DEPOSITORY.
    They are not in LEVELS, so escape runs never roll them. genPlan() makes a maze of 1-cell halls that joins several large rooms.
@@ -5573,8 +5573,8 @@ MONSTERS.teller = function () {
   wLimbs(g, { sx: 0.32, shY: 1.9, armLen: 1.6, handZ: 0.2, hx: 0.12, hipY: 1.0, th: 0.055, lt: 0.065, armMat: suit, legMat: suit, handMat: steel, footMat: dark, fingers: 5, fl: 0.35 });
   realize(g, { kind: 'cloth', cloth: function (c) { return c.getHex() === 0x2a2218; }, shine: 20, bump: 0.5 }); return g;
 };
-GRADES['B-SYNC ANNEX'] = 'saturate(.88) contrast(1.06) sepia(.1)';
-GRADES['B-SYNC NIGHT'] = 'saturate(1.35) contrast(1.22) hue-rotate(-10deg) brightness(.9)';
+GRADES['ASYNC FACILITY'] = 'saturate(.88) contrast(1.06) sepia(.1)';
+GRADES['ASYNC NIGHT'] = 'saturate(1.35) contrast(1.22) hue-rotate(-10deg) brightness(.9)';
 GRADES['THE SEAM'] = 'sepia(.5) saturate(1.15) contrast(1.2) hue-rotate(-6deg) brightness(.95)';
 GRADES['THE RELAY'] = 'saturate(.6) contrast(1.28) hue-rotate(188deg) brightness(.92)';
 GRADES['THE DORMITORY'] = 'saturate(.55) contrast(1.15) sepia(.2) hue-rotate(40deg) brightness(.96)';
@@ -5641,16 +5641,16 @@ GRADES['THE OFFICE'] = 'saturate(.7) contrast(1.12) sepia(.28) brightness(.96)';
 GRADES['THE SUPERMARKET'] = 'saturate(.9) contrast(1.1) sepia(.12) brightness(1.02)';
 
 var story = { on: false, auto: false, ch: 0, cam: false, badge: false, files: 0, q: [], cur: null, npcs: [], items: [], zones: [], panel: null, obj: '', tgt: null, flags: {}, theme: null, endT: 0, tapes: 0, breakers: 0, endCard: null, ctx: null };
-var STORY_DATE = 'OCT 12 1993';
+var STORY_DATE = 'MAR 14 1990';
 var STORY_VOICE = { DEE: 330, TEO: 247, PRYCE: 196, VOSS: 147, ROE: 220, RADIO: 392, NOTE: 523, YOU: 262 };
 function storyTheme(ch) {
-  var base = { name: 'B-SYNC', dens: 0.5, speed: 1.0 };
-  if (ch === 2) return { name: 'B-SYNC', sub: 'THE SEAM', plan: 'seam', n: 18, bg: 0x120e06, far: 17, panel: 0xffe9a0, dens: 0.5, tint: 0xd8c890, wall: smWall, floor: smFloor, ceil: smCeil, mon: 'lurker', speed: 1.0 };
-  if (ch === 3) return { name: 'B-SYNC', sub: 'THE RELAY', plan: 'relay', n: 16, bg: 0x04080c, far: 19, panel: 0x9dd8ff, dens: 0.5, tint: 0xb8c8d8, wall: rlWall, floor: rlFloor, ceil: rlCeil, mon: 'splice', speed: 1.0 };
-  if (ch === 4) return { name: 'B-SYNC', sub: 'THE DORMITORY', plan: 'dorm', n: 16, bg: 0x060a08, far: 18, panel: 0xd8ffd0, dens: 0.5, tint: 0xc8d8c8, wall: dmWall, floor: dmFloor, ceil: dmCeil, mon: 'sleeper', speed: 1.0 };
-  if (ch === 5) return { name: 'B-SYNC', sub: 'THE DEPOSITORY', plan: 'depo', n: 16, bg: 0x080604, far: 20, panel: 0xffe8a0, dens: 0.5, tint: 0xc8b898, wall: dpWall, floor: dpFloor, ceil: dpCeil, mon: 'teller', speed: 1.0 };
-  if (ch === 6) return { name: 'B-SYNC', sub: 'B-SYNC NIGHT', plan: 'bsync', n: 12, bg: 0x0a0204, far: 15, panel: 0xff6a4a, dens: 0.6, tint: 0xc09a90, wall: bsWall, floor: bsFloor, ceil: bsCeil, mon: 'announcer', speed: 1.0 };
-  return { name: 'B-SYNC', sub: 'B-SYNC ANNEX', plan: 'bsync', n: 12, bg: ch === 1 ? 0x120d08 : 0x161a1c, far: ch === 1 ? 20 : 28, panel: ch === 1 ? 0xffe0b0 : 0xf4f8ff, dens: 0.6, tint: ch === 1 ? 0xe8d8c0 : 0xeef2f0, wall: bsWall, floor: bsFloor, ceil: bsCeil, mon: 'hum', speed: 1.0 };
+  var base = { name: 'ASYNC', dens: 0.5, speed: 1.0 };
+  if (ch === 2) return { name: 'ASYNC', sub: 'THE SEAM', plan: 'seam', n: 18, bg: 0x120e06, far: 17, panel: 0xffe9a0, dens: 0.5, tint: 0xd8c890, wall: smWall, floor: smFloor, ceil: smCeil, mon: 'lurker', speed: 1.0 };
+  if (ch === 3) return { name: 'ASYNC', sub: 'THE RELAY', plan: 'relay', n: 16, bg: 0x04080c, far: 19, panel: 0x9dd8ff, dens: 0.5, tint: 0xb8c8d8, wall: rlWall, floor: rlFloor, ceil: rlCeil, mon: 'splice', speed: 1.0 };
+  if (ch === 4) return { name: 'ASYNC', sub: 'THE DORMITORY', plan: 'dorm', n: 16, bg: 0x060a08, far: 18, panel: 0xd8ffd0, dens: 0.5, tint: 0xc8d8c8, wall: dmWall, floor: dmFloor, ceil: dmCeil, mon: 'sleeper', speed: 1.0 };
+  if (ch === 5) return { name: 'ASYNC', sub: 'THE DEPOSITORY', plan: 'depo', n: 16, bg: 0x080604, far: 20, panel: 0xffe8a0, dens: 0.5, tint: 0xc8b898, wall: dpWall, floor: dpFloor, ceil: dpCeil, mon: 'teller', speed: 1.0 };
+  if (ch === 6) return { name: 'ASYNC', sub: 'ASYNC NIGHT', plan: 'bsync', n: 12, bg: 0x0a0204, far: 15, panel: 0xff6a4a, dens: 0.6, tint: 0xc09a90, wall: bsWall, floor: bsFloor, ceil: bsCeil, mon: 'announcer', speed: 1.0 };
+  return { name: 'ASYNC', sub: 'ASYNC FACILITY', plan: 'bsync', n: 12, bg: ch === 1 ? 0x120d08 : 0x161a1c, far: ch === 1 ? 20 : 28, panel: ch === 1 ? 0xffe0b0 : 0xf4f8ff, dens: 0.6, tint: ch === 1 ? 0xe8d8c0 : 0xeef2f0, wall: bsWall, floor: bsFloor, ceil: bsCeil, mon: 'hum', speed: 1.0 };
 }
 /* ----- speech ----- */
 function say(who, text, fn) { story.q.push({ who: who, text: text, fn: fn || null }); }
@@ -5753,7 +5753,7 @@ function npcFollow(n) { var bi = boxes.indexOf(n.box); if (bi >= 0) boxes.splice
 var STORY_CFG = {
   3: { title: 'SIGNAL', npc: 'TEO', col: 0x9dd8ff, items: [], intro: [['RADIO', 'Researcher? The Seam dumped you in a dead TV station. I know this place. I was here during Test Three.'], ['TEO', '(radio) Find me in the tape vault. Do not answer the announcer. It only talks when you answer.']], obj: 'Find Teo in the tape vault' },
   4: { title: 'TRIAGE', col: 0x9dffb0, intro: [['PRYCE', '(radio) Researcher. I traced the tether to a clinic that does not exist on any map.'], ['PRYCE', '(radio) Roe\'s charts are in there. Find three. Do not read them out loud.']], obj: 'Find Roe\'s charts 0/3',
-    items: [['CHART: ROE, A. ADMITTED 1987. Reason: "tether slack." Signed: Dr. A. Roe.', 'FILE 7: CHART 1'], ['CHART: ROE, A. ADMITTED 1989. Same signature. Same handwriting. Different decade.', 'FILE 8: CHART 2'], ['CHART: ROE, A. ADMITTED 1993. Reason: "has not yet returned." Dated tonight.', 'FILE 9: CHART 3']] },
+    items: [['CHART: ROE, A. ADMITTED 1988. Reason: "tether slack." Signed: Dr. A. Roe.', 'FILE 7: CHART 1'], ['CHART: ROE, A. ADMITTED 1989. Same signature. Same handwriting. Different test.', 'FILE 8: CHART 2'], ['CHART: ROE, A. ADMITTED 1990. Reason: "has not yet returned." Dated tonight.', 'FILE 9: CHART 3']] },
   5: { title: 'THE VAULT', col: 0xffd24a, intro: [['RADIO', '(static) ...Researcher, the tapes. All the tapes the Seam ever made are filed in there. Look at what is on them.'], ['VOSS', '(radio) You are trespassing in program property. Come back. Come back and finish Test Seven.']], obj: 'Find the vault reels 0/3',
     items: [['REEL 1: A hallway. A person walks it. The person is you. The timestamp is tomorrow.', 'FILE 10: REEL 1'], ['REEL 2: Roe in the harness. Roe is saying your name. He has never met you.', 'FILE 11: REEL 2'], ['REEL 3: The Seam, from the inside. It is not a door. It is looking back.', 'FILE 12: REEL 3']] }
 };
@@ -5781,7 +5781,7 @@ function storyCollect(c) {
   });
   if (c === 5) {
     var roe5 = npcMake('ROE', ex, ex - 2.2, Math.PI);
-    npcBeat(roe5, 'g1', function () { return story.flags.out; }, [['ROE', 'Every tape in here is in your voice. You have done this before, Researcher. I stopped counting.'], ['ROE', 'The only way out is the machine. Back to B-SYNC. Shut it down, or keep it running. It is your call this time.']], function () { story.flags.leave = true; });
+    npcBeat(roe5, 'g1', function () { return story.flags.out; }, [['ROE', 'Every tape in here is in your voice. You have done this before, Researcher. I stopped counting.'], ['ROE', 'The only way out is the machine. Back to the Threshold. Shut it down, or keep it running. It is your call this time.']], function () { story.flags.leave = true; });
     storyZone(ex, ex, 1.6, function () { return story.flags.leave; }, function () { hudMsg = 'FINAL CHAPTER'; hudMsgT = 2; doFlash(0xffe890); storyGo(c + 1); });
   } else {
     storyZone(ex, ex, 1.6, function () { return story.flags.out; }, function () { hudMsg = 'END OF CHAPTER ' + (c + 1); hudMsgT = 2; doFlash(0xcfe4ff); storyGo(c + 1); });
@@ -5798,18 +5798,18 @@ function storyChapter(ch) {
     npcBeat(teo, 't1', function () { return story.badge; }, [['TEO', 'Hey, you are the new one! Teo, AV. This is yours. Battery is good for six hours.'], ['TEO', 'If anything gets weird, keep it rolling. The tape is the only witness this place trusts.'], ['TEO', 'And do not ask about Test Three. Seriously.']],
       function () { story.cam = true; hudMsg = 'CAMCORDER ACQUIRED. IT RECORDS EVERYTHING.'; hudMsgT = 4; storyObj('Meet Dr. Pryce in the Main Lab', 26, 15.5); });
     npcBeat(teo, 't2', function () { return story.cam && !storyBusy(); }, [['TEO', 'Lockers, archive, server room. Poke around. Nobody reads the files, which is exactly why you should.']]);
-    npcBeat(pry, 'p1', function () { return story.cam; }, [['PRYCE', 'Researcher. Good. B-SYNC stands for Bridge Synchronization. We hold a door open to somewhere that is not here.'], ['PRYCE', 'We call it the Seam. Six tests. Six times we brought somebody back. Mostly the same somebody.'], ['PRYCE', 'Tonight you sit Control and watch the sync curve. If the phase slips past point four, you call abort. Do not be polite about it.']],
+    npcBeat(pry, 'p1', function () { return story.cam; }, [['PRYCE', 'Researcher. Good. Async used to build MRI machines. Now we hold a door open to somewhere that is not here. We call it the Threshold.'], ['PRYCE', 'What is on the other side, we call the Complex. The first stretch past the door, where the walls do not quite meet, we call the Seam. Six tests. The sixth one opened it.'], ['PRYCE', 'Management calls it Project KV31. It was meant to fix overpopulation and storage. So far it has only found the Complex.'], ['PRYCE', 'Tonight you sit Control and watch the sync curve. If the phase slips past point four, you call abort. Do not be polite about it.']],
       function () { story.flags.pryce = true; storyObj('See the Director (north office)', 26, 2.9); });
-    npcBeat(vos, 'v1', function () { return story.flags.pryce; }, [['VOSS', 'Ah, the new hire. Halloran Voss. B-SYNC has the budget of a small country and the patience of a smaller one.'], ['VOSS', 'The board wants Test Seven clean. Dr. Roe goes in at nineteen hundred, twenty minutes on a tether, and everyone gets promoted.'], ['VOSS', 'Ignore the rumors. Everyone who goes in comes back. Eventually.']],
+    npcBeat(vos, 'v1', function () { return story.flags.pryce; }, [['VOSS', 'Ah, the new hire. Halloran Voss. Async has the budget of a small country and the patience of a smaller one.'], ['VOSS', 'The board wants Test Seven clean. Dr. Roe goes in at nineteen hundred, twenty minutes on a tether, and everyone gets promoted. The Threshold closes at twenty-one hundred.'], ['VOSS', 'Ignore the rumors. Everyone who goes in comes back. Eventually.']],
       function () { story.flags.voss = true; storyObj('Report to Control for the briefing', 26, 30); });
     npcBeat(roe, 'r1', function () { return story.flags.voss && !storyBusy(); }, [['ROE', 'Researcher! You are my eyes on the curve tonight. Anselm Roe. I will be the one in the harness.'], ['ROE', 'If I stop answering, trust the tether, not me. Promise me that.'], ['PRYCE', 'Seats at nineteen hundred. Finish your coffee.']],
       function () { story.flags.brief = true; hudMsg = 'END OF CHAPTER 1'; hudMsgT = 3; later(5, function () { storyGo(1); }); });
     storyFile(4, 14, 'LOCKER 12, taped inside the door: "If the lights hum in a pattern, do not count the beats."', 'FILE 1: LOCKER NOTE');
-    storyFile(42, 4, 'ARCHIVE INDEX. TEST 3: operator lost 11 minutes. TEST 4: same operator, different handwriting.', 'FILE 2: ARCHIVE INDEX');
+    storyFile(42, 4, 'ARCHIVE INDEX. 1982 OAK RIDGE PROTOTYPE: one steel ball sent in, never recovered. TEST 3: reality breaks, operator lost 11 minutes. TEST 4: same operator, different handwriting.', 'FILE 2: ARCHIVE INDEX');
     storyFile(42, 19, 'CLEAN ROOM LOG. Aperture stable at 0.31. Audible sound from the Seam described as "a refrigerator in a very large room."', 'FILE 3: CLEAN ROOM LOG');
-    storyFile(26, 40, 'SERVER ROOM TERMINAL. B-SYNC output is higher than input. Nobody knows where the extra energy comes from.', 'FILE 4: SERVER TERMINAL');
+    storyFile(26, 40, 'SERVER ROOM TERMINAL. Low-Proximity Magnetic Distortion System: output is higher than input. Nobody knows where the extra energy comes from.', 'FILE 4: SERVER TERMINAL');
     storyFile(6, 42, 'STORAGE. A crate marked ROE, A. holds a dozen blank tapes and one that is not blank.', 'FILE 5: STORAGE CRATE');
-    storyFile(32.5, 24, 'HALLWAY MEMO FROM VOSS. "Incidents are to be filed as maintenance events. Maintenance events do not require review."', 'FILE 6: DIRECTOR MEMO');
+    storyFile(32.5, 24, 'HALLWAY MEMO FROM VOSS, CC I. BECK, VICE-DIRECTOR. "Incidents are to be filed as maintenance events. Maintenance events do not require review."', 'FILE 6: DIRECTOR MEMO');
     story.noMon = true;
   } else if (c === 1) {
     storyObj('Go to the console in the Sync Chamber', 39.5, 40.5);
@@ -5847,7 +5847,7 @@ function storyChapter(ch) {
   } else {
     storyObj('Restore power: breakers 0/3');
     var roe4 = npcMake('ROE', 42, 40, 0); story.roe4 = roe4;
-    npcBeat(roe4, 'a1', function () { return true; }, [['ROE', 'The sync is still running. Everyone left, Researcher. Dee is still at the desk, though. Listen.'], ['DEE', '(over the PA) Attention staff. Please remain at your stations. Test Seven is proceeding.'], ['ROE', 'That is not Dee. B-SYNC is not a door, it is a drain. Every sync, something follows us out.'], ['ROE', 'Three breakers: break room, storage, archive. Then the server room. Shut it down.']], function () { storyObj('Restore power: breakers 0/3'); });
+    npcBeat(roe4, 'a1', function () { return true; }, [['ROE', 'The sync is still running. Everyone left, Researcher. Dee is still at the desk, though. Listen.'], ['DEE', '(over the PA) Attention staff. Please remain at your stations. Test Seven is proceeding.'], ['ROE', 'That is not Dee. The Threshold is not a door, it is a drain. Every sync, something follows us out.'], ['ROE', 'Three breakers: break room, storage, archive. Then the server room. Shut it down.']], function () { storyObj('Restore power: breakers 0/3'); });
     [[8, 31, 'BREAK ROOM'], [8, 43, 'STORAGE'], [42, 8, 'ARCHIVE']].forEach(function (b) {
       storyItem(b[0], b[1], 0x9dffb0, function () {
         story.breakers++; hudMsg = 'BREAKER ' + story.breakers + '/3 (' + b[2] + ')'; hudMsgT = 2.5; storyObj(story.breakers >= 3 ? 'Go to the Server Room. Choose.' : 'Restore power: breakers ' + story.breakers + '/3', story.breakers >= 3 ? 26 : undefined, 42);
@@ -5876,7 +5876,7 @@ function storyBuild(ch) {
   if (story.noMon) { ent.visible = false; ent.position.set(-500, 0, -500); entState.grace = 9999; } else { ent.visible = true; placeEntity(); entState.grace = 6; }
   story.epanel.visible = false; story.panel.visible = true; story.opanel.visible = true;
   hudMsg = 'CHAPTER ' + (ch + 1) + ': ' + STORY_NAMES[ch]; hudMsgT = 4; showHud(); startAudio();
-  if (ch === 0) later(1.2, function () { sayAll([['YOU', 'Day one at B-SYNC. Do not touch anything that hums.']]); });
+  if (ch === 0) later(1.2, function () { sayAll([['YOU', 'Day one at Async. Do not touch anything that hums.']]); });
   storyDraw();
 }
 function storyGo(ch) { doFlash(0x000000); story.on = true; storyBuild(ch); }
@@ -5893,10 +5893,10 @@ function storyEnd(kind) {
   if (story.endT > 0) return; story.endT = 26; story.flags.done = true;
   var g = story.ecx; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 576); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = kind === 0 ? '#9dffb0' : '#ff9a7a'; g.font = '700 64px Oswald, Impact, sans-serif'; g.fillText(kind === 0 ? 'SYNC TERMINATED' : 'TEST EIGHT BEGINS AT DAWN', 512, 70);
-  var tx = kind === 0 ? 'The sync curve flattens. Somewhere past the walls a door the color of old paper closes. Roe does not wake, but his tapes are in your pocket. The camcorder is still recording. It is always still recording.' : 'Voss thanks you. The board is thrilled. B-SYNC runs for eleven more years. Nobody asks why every tape in the vault is in your voice.';
+  var tx = kind === 0 ? 'The sync curve flattens. Somewhere past the walls a door the color of old paper closes. Roe does not wake, but his tapes are in your pocket. The camcorder is still recording. It is always still recording.' : 'Voss thanks you. The board is thrilled. Async keeps the Threshold open. Nobody asks why every tape in the vault is in your voice.';
   if (story.files >= 9) tx += ' You have read nearly every file. You know the Seam was never a door. It was a mouth, and it has been patient.';
   g.fillStyle = '#e8e2c4'; g.font = '500 30px IBM Plex Mono, monospace'; var ls = wrapText(g, tx, 880), i; for (i = 0; i < ls.length && i < 8; i++) g.fillText(ls[i], 512, 170 + i * 46);
-  g.fillStyle = '#7e7e72'; g.font = '500 24px IBM Plex Mono, monospace'; g.fillText('FILES ' + story.files + ' / ' + STORY_FILES + '     B-SYNC: THE END', 512, 530);
+  g.fillStyle = '#7e7e72'; g.font = '500 24px IBM Plex Mono, monospace'; g.fillText('FILES ' + story.files + ' / ' + STORY_FILES + '     ASYNC: THE END', 512, 530);
   story.etex.needsUpdate = true; story.epanel.visible = true; story.panel.visible = false; story.opanel.visible = false; ent.visible = false; entState.grace = 9999; shop.coins += 150; shopSave();
   [392, 330, 262].forEach(function (f, n) { later(0.7 * n, function () { bellSound(0.8, f); }); });
 }
@@ -6132,8 +6132,8 @@ function ambUpdate(dt) {
     case 'THE RELAY': amb.t = 0.2 + Math.random() * 1.1; wTone(900 + Math.random() * 1400, 0.04, 'square', 0.02, side); if (Math.random() < 0.15) wNoise(0.4, 4800, 0.05, side, 'highpass'); if (Math.random() < 0.04) wTone(60, 1.2, 'sawtooth', 0.05, 0); break;
     case 'THE DORMITORY': amb.t = 2.5 + Math.random() * 4; if (Math.random() < 0.55) wNoise(1.8, 500, 0.05, side, 'lowpass'); else { try { creakSound(0.4, side); } catch (e) {} } break;
     case 'THE DEPOSITORY': amb.t = 4 + Math.random() * 6; wTone(150 + Math.random() * 80, 0.7, 'triangle', 0.06, side, 80); if (Math.random() < 0.4) thudSound(0.45); break;
-    case 'B-SYNC ANNEX': amb.t = 2 + Math.random() * 3; wNoise(1.2, 220, 0.035, side, 'lowpass'); if (Math.random() < 0.12) wTone(1200, 0.05, 'sine', 0.02, side); break;
-    case 'B-SYNC NIGHT': amb.t = 2.4; wTone(660, 0.5, 'square', 0.03, 0); wNoise(1.6, 150, 0.08, side, 'lowpass'); break;
+    case 'ASYNC FACILITY': amb.t = 2 + Math.random() * 3; wNoise(1.2, 220, 0.035, side, 'lowpass'); if (Math.random() < 0.12) wTone(1200, 0.05, 'sine', 0.02, side); break;
+    case 'ASYNC NIGHT': amb.t = 2.4; wTone(660, 0.5, 'square', 0.03, 0); wNoise(1.6, 150, 0.08, side, 'lowpass'); break;
     case 'THE CAR PARK': amb.t = 3 + Math.random() * 5; if (Math.random() < 0.5) { try { stepEchoSound(0.3, side); } catch (e) {} } else { wTone(70 + Math.random() * 30, 1.6, 'sine', 0.05, side); wNoise(0.6, 700, 0.03, side, 'bandpass'); } break;
     case 'THE AIRPORT': amb.t = 6 + Math.random() * 8; wTone(660, 0.25, 'sine', 0.03, 0); later(0.35, function () { wTone(523, 0.4, 'sine', 0.03, 0); }); wNoise(2.4, 260, 0.03, side, 'lowpass'); break;
     case 'THE OFFICE': amb.t = 2.5 + Math.random() * 4; wNoise(0.9, 180, 0.04, side, 'lowpass'); if (Math.random() < 0.18) { thudSound(0.3); } if (Math.random() < 0.15) wTone(1500, 0.06, 'square', 0.015, side); break;
@@ -6840,7 +6840,7 @@ function drawHud() {
   c.strokeStyle = 'rgba(244,238,194,0.4)'; c.lineWidth = 2; c.strokeRect(1, 1, 510, 126);
   var head = headWorld(tmpA), dx = exitPos.x - head.x, dz = exitPos.z - head.z, d = Math.hypot(dx, dz);
   c.fillStyle = '#f4eec2'; c.font = '700 34px Oswald, sans-serif'; c.textBaseline = 'alphabetic';
-  c.fillText(story.on ? 'CH ' + (story.ch + 1) : (gameMode === 'hunt' ? 'ROUND ' + Math.floor(Math.max(0, 120 - hunt.t) / 60) + ':' + ('0' + Math.floor(Math.max(0, 120 - hunt.t) % 60)).slice(-2) : 'RUN ' + run), 16, 42); c.font = '500 14px IBM Plex Mono, monospace'; c.fillStyle = '#c9bd82'; c.fillText(story.on ? 'B-SYNC // ' + STORY_NAMES[story.ch] : curTheme.name + ' // ' + curTheme.sub, 16, 120); c.font = '500 20px IBM Plex Mono, monospace';
+  c.fillText(story.on ? 'CH ' + (story.ch + 1) : (gameMode === 'hunt' ? 'ROUND ' + Math.floor(Math.max(0, 120 - hunt.t) / 60) + ':' + ('0' + Math.floor(Math.max(0, 120 - hunt.t) % 60)).slice(-2) : 'RUN ' + run), 16, 42); c.font = '500 14px IBM Plex Mono, monospace'; c.fillStyle = '#c9bd82'; c.fillText(story.on ? 'ASYNC // ' + STORY_NAMES[story.ch] : curTheme.name + ' // ' + curTheme.sub, 16, 120); c.font = '500 20px IBM Plex Mono, monospace';
   c.font = '500 20px IBM Plex Mono, monospace'; c.fillStyle = '#c9bd82';
   c.fillText((story.on ? 'GOAL ' : curTheme.mall ? 'SACK ' : (curTheme.final ? 'GATE ' : 'EXIT ')) + Math.round(d) + ' m', 16, 74);
   if (curTheme.mall) { c.fillStyle = mall.open ? '#9dffb0' : '#ffdf8a'; c.font = '700 20px IBM Plex Mono, monospace'; c.fillText('GIFTS ' + mall.inSack + '/5' + (mall.carried ? ' +' + mall.carried : ''), 300, 120); c.fillStyle = '#c9bd82'; c.font = '500 20px IBM Plex Mono, monospace'; }
