@@ -18,6 +18,28 @@ import java.util.Locale;
 public final class FileOps {
     private FileOps() {}
 
+    public static final java.util.Set<String> IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic");
+    public static final java.util.Set<String> VIDEO_EXTENSIONS = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp");
+    public static final java.util.Set<String> AUDIO_EXTENSIONS = setOf("mp3", "wav", "flac", "ogg", "m4a", "aac");
+
+    private static java.util.Set<String> setOf(String... items) {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        java.util.Collections.addAll(s, items);
+        return s;
+    }
+
+    public static boolean isImage(File f) {
+        return !f.isDirectory() && IMAGE_EXTENSIONS.contains(extension(f.getName()).toLowerCase(Locale.US));
+    }
+
+    public static boolean isVideo(File f) {
+        return !f.isDirectory() && VIDEO_EXTENSIONS.contains(extension(f.getName()).toLowerCase(Locale.US));
+    }
+
+    public static boolean isAudio(File f) {
+        return !f.isDirectory() && AUDIO_EXTENSIONS.contains(extension(f.getName()).toLowerCase(Locale.US));
+    }
+
     public static String humanSize(long bytes) {
         if (bytes < 1024) return bytes + " B";
         int exp = (int) (Math.log(bytes) / Math.log(1024));

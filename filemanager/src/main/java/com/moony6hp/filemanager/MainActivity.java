@@ -586,6 +586,9 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
     }
 
     private void openFile(File file) {
+        if (FileOps.isImage(file)) { openMedia(file, ImageViewerActivity.class, FileOps::isImage); return; }
+        if (FileOps.isVideo(file)) { openMedia(file, VideoPlayerActivity.class, FileOps::isVideo); return; }
+        if (FileOps.isAudio(file)) { openMedia(file, AudioPlayerActivity.class, FileOps::isAudio); return; }
         try {
             Uri uri = FileOps.uriFor(this, file);
             Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -596,6 +599,29 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private interface FileMatch {
+        boolean matches(File f);
+    }
+
+    private void openMedia(File file, Class<?> activityClass, FileMatch matcher) {
+        java.util.ArrayList<String> paths = new java.util.ArrayList<>();
+        int idx = 0;
+        for (FileItem it : currentItems) {
+            if (matcher.matches(it.file)) {
+                if (it.file.equals(file)) idx = paths.size();
+                paths.add(it.file.getAbsolutePath());
+            }
+        }
+        if (paths.isEmpty()) {
+            paths.add(file.getAbsolutePath());
+            idx = 0;
+        }
+        Intent intent = new Intent(this, activityClass);
+        intent.putStringArrayListExtra("paths", paths);
+        intent.putExtra("index", idx);
+        startActivity(intent);
     }
 
     private int selectedCount() {

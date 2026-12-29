@@ -38,4 +38,7 @@
     <string name="rename_failed">Rename failed \u2014 a file with that name may already exist</string>
     <string name="file_details">Name: %1$s\nPath: %2$s\nSize: %3$s\nModified: %4$s\nType: %5$s</string>
     <string name="multi_details">%1$d items selected\nTotal size: %2$s</string>
+    <string name="cannot_load_image">Couldn\'t load this image</string>
+    <string name="cannot_play_file">Couldn\'t play this file</string>
+    <string name="now_playing">Now Playing</string>
 </resources>
