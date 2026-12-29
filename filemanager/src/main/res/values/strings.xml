@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nebula Files</string>
+    <string name="search">Search</string>
+    <string name="toggle_view">Toggle view</string>
+    <string name="sort">Sort</string>
+    <string name="new_folder">New folder</string>
+    <string name="copy">Copy</string>
+    <string name="move">Move</string>
+    <string name="rename">Rename</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="details">Details</string>
+    <string name="empty_folder">This folder is empty</string>
+    <string name="permission_required">Storage access is needed to browse your files</string>
+    <string name="no_app_found">No app found to open this file</string>
+    <string name="search_results">Results for \"%1$s\"</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="new_name_hint">New name</string>
+    <string name="paste">Paste (%1$d)</string>
+    <string name="cat_all">All Files</string>
+    <string name="cat_images">Images</string>
+    <string name="cat_videos">Videos</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_docs">Documents</string>
+    <string name="cat_downloads">Downloads</string>
+    <string name="cat_apks">APKs</string>
+    <string name="delete_confirm">Delete %1$d item(s)? This cannot be undone.</string>
+    <string name="internal_storage">Internal Storage</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="pasted">Pasted %1$d item(s)</string>
+    <string name="copied">Copied %1$d item(s) to clipboard</string>
+    <string name="cut">Cut %1$d item(s) to clipboard</string>
+    <string name="deleted">Deleted %1$d item(s)</string>
+    <string name="rename_failed">Rename failed \u2014 a file with that name may already exist</string>
+    <string name="file_details">Name: %1$s\nPath: %2$s\nSize: %3$s\nModified: %4$s\nType: %5$s</string>
+    <string name="multi_details">%1$d items selected\nTotal size: %2$s</string>
+</resources>

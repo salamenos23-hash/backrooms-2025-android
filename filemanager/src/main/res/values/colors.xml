@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_deep">#0B0014</color>
+    <color name="bg_deep2">#150424</color>
+    <color name="surface_dark">#1A0B2E</color>
+    <color name="surface_light">#241240</color>
+    <color name="primary_purple">#7C3AED</color>
+    <color name="primary_purple_dark">#4C1D95</color>
+    <color name="accent_magenta">#D946EF</color>
+    <color name="accent_cyan">#22D3EE</color>
+    <color name="text_primary">#F3E8FF</color>
+    <color name="text_secondary">#B794F6</color>
+    <color name="divider">#2D1B4E</color>
+    <color name="danger">#F43F5E</color>
+</resources>

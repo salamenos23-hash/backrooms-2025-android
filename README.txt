@@ -8,3 +8,11 @@ Build the APK (free, about 10 minutes):
 
 The game needs internet to start (it loads three.js and PeerJS online) and for online rooms.
 To update the game later, replace app/src/main/assets/index.html with the new "Backrooms XR.html" and rebuild.
+
+NEBULA FILES - purple/futuristic file manager (new module: filemanager/)
+A full file browser: internal storage, folders, create/rename/delete/copy/move,
+multi-select, search, sort, grid/list toggle, quick category filters (Images,
+Videos, Audio, Documents, Downloads, APKs), storage usage gauge, and sharing
+files to other apps. Builds as its own APK (NebulaFiles.apk) alongside the
+other modules. The GitHub Actions workflow (.github/workflows/build.yml)
+builds it automatically on every push and attaches it to the "latest" release.
