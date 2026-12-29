@@ -3,6 +3,7 @@ package com.moony6hp.filemanager;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -586,6 +587,7 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
     }
 
     private void openFile(File file) {
+        if ("apk".equalsIgnoreCase(FileOps.extension(file.getName()))) { showInstallApkDialog(file); return; }
         if (FileOps.isImage(file)) { openMedia(file, ImageViewerActivity.class, FileOps::isImage); return; }
         if (FileOps.isVideo(file)) { openMedia(file, VideoPlayerActivity.class, FileOps::isVideo); return; }
         if (FileOps.isAudio(file)) { openMedia(file, AudioPlayerActivity.class, FileOps::isAudio); return; }
@@ -598,6 +600,69 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
             startActivity(intent);
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---------- apk install ----------
+
+    private File pendingInstallFile;
+
+    private void showInstallApkDialog(final File file) {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_install_apk);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        TextView nameView = dialog.findViewById(R.id.apk_name);
+        nameView.setText(file.getName());
+        TextView cancelBtn = dialog.findViewById(R.id.btn_cancel);
+        TextView installBtn = dialog.findViewById(R.id.btn_install);
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        installBtn.setOnClickListener(v -> {
+            dialog.dismiss();
+            requestInstall(file);
+        });
+        dialog.show();
+    }
+
+    private void requestInstall(File file) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallFile = file;
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                intent.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+                Toast.makeText(this, R.string.allow_install_source, Toast.LENGTH_LONG).show();
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        launchInstaller(file);
+    }
+
+    private void launchInstaller(File file) {
+        try {
+            Uri uri = FileOps.uriFor(this, file);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingInstallFile != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && getPackageManager().canRequestPackageInstalls()) {
+            File f = pendingInstallFile;
+            pendingInstallFile = null;
+            launchInstaller(f);
         }
     }
 
