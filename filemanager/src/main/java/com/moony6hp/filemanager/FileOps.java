@@ -117,6 +117,25 @@ public final class FileOps {
         return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
     }
 
+    public static int accentColorRes(FileItem item) {
+        if (item.isDirectory()) return R.color.accent_cyan;
+        String ext = extension(item.getName()).toLowerCase(Locale.US);
+        switch (ext) {
+            case "jpg": case "jpeg": case "png": case "gif": case "webp": case "bmp": case "heic":
+                return R.color.accent_magenta;
+            case "mp4": case "mkv": case "avi": case "mov": case "webm": case "3gp":
+                return R.color.primary_purple;
+            case "mp3": case "wav": case "flac": case "ogg": case "m4a": case "aac":
+                return R.color.accent_teal;
+            case "apk":
+                return R.color.accent_amber;
+            case "zip": case "rar": case "7z": case "tar": case "gz":
+                return R.color.accent_lavender;
+            default:
+                return R.color.text_secondary;
+        }
+    }
+
     public static int iconFor(FileItem item) {
         if (item.isDirectory()) return R.drawable.ic_folder;
         String ext = extension(item.getName()).toLowerCase(Locale.US);

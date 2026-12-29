@@ -12,4 +12,11 @@
     <color name="text_secondary">#B794F6</color>
     <color name="divider">#2D1B4E</color>
     <color name="danger">#F43F5E</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="accent_teal">#2DD4BF</color>
+    <color name="accent_lavender">#C4B5FD</color>
+    <color name="ripple_light">#33FFFFFF</color>
+    <color name="glow_purple_soft">#4C7C3AED</color>
+    <color name="glow_cyan_soft">#3322D3EE</color>
+    <color name="glow_magenta_soft">#33D946EF</color>
 </resources>

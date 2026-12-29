@@ -13,15 +13,16 @@ import android.os.Environment;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
@@ -58,7 +59,7 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
     private TextView breadcrumb;
     private ListView listView;
     private GridView gridView;
-    private TextView emptyView;
+    private View emptyView;
     private ImageButton fab;
     private LinearLayout selectionBar;
 
@@ -369,26 +370,55 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
         }
     }
 
-    private void buildCategoryChips() {
-        Map<String, String> cats = new LinkedHashMap<>();
-        cats.put(null, getString(R.string.cat_all));
-        cats.put("images", getString(R.string.cat_images));
-        cats.put("videos", getString(R.string.cat_videos));
-        cats.put("audio", getString(R.string.cat_audio));
-        cats.put("docs", getString(R.string.cat_docs));
-        cats.put("downloads", getString(R.string.cat_downloads));
-        cats.put("apks", getString(R.string.cat_apks));
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
 
-        for (final Map.Entry<String, String> e : cats.entrySet()) {
-            TextView chip = new TextView(this);
-            chip.setText(e.getValue());
-            chip.setTextColor(getColor(R.color.text_primary));
-            chip.setTextSize(13);
+    private void buildCategoryChips() {
+        Map<String, String> labels = new LinkedHashMap<>();
+        labels.put(null, getString(R.string.cat_all));
+        labels.put("images", getString(R.string.cat_images));
+        labels.put("videos", getString(R.string.cat_videos));
+        labels.put("audio", getString(R.string.cat_audio));
+        labels.put("docs", getString(R.string.cat_docs));
+        labels.put("downloads", getString(R.string.cat_downloads));
+        labels.put("apks", getString(R.string.cat_apks));
+
+        Map<String, Integer> icons = new LinkedHashMap<>();
+        icons.put(null, R.drawable.ic_all_files);
+        icons.put("images", R.drawable.ic_image);
+        icons.put("videos", R.drawable.ic_video);
+        icons.put("audio", R.drawable.ic_audio);
+        icons.put("docs", R.drawable.ic_doc);
+        icons.put("downloads", R.drawable.ic_download);
+        icons.put("apks", R.drawable.ic_apk);
+
+        for (final Map.Entry<String, String> e : labels.entrySet()) {
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setTag(e.getKey());
             chip.setBackgroundResource(R.drawable.bg_chip_unselected);
+            chip.setPadding(dp(14), dp(9), dp(16), dp(9));
+
+            ImageView iconView = new ImageView(this);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(16), dp(16));
+            iconLp.setMarginEnd(dp(7));
+            iconView.setLayoutParams(iconLp);
+            iconView.setImageResource(icons.get(e.getKey()));
+            iconView.setColorFilter(getColor(R.color.text_primary));
+            chip.addView(iconView);
+
+            TextView label = new TextView(this);
+            label.setText(e.getValue());
+            label.setTextColor(getColor(R.color.text_primary));
+            label.setTextSize(13);
+            label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+            chip.addView(label);
+
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(10);
+            lp.setMarginEnd(dp(10));
             chip.setLayoutParams(lp);
             chip.setOnClickListener(v -> {
                 if (e.getKey() == null) {

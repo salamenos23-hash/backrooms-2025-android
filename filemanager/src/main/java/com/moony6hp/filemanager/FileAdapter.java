@@ -1,6 +1,7 @@
 package com.moony6hp.filemanager;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -78,6 +79,10 @@ public class FileAdapter extends BaseAdapter {
         CheckBox check = v.findViewById(R.id.check);
 
         icon.setImageResource(FileOps.iconFor(item));
+        int accent = ctx.getColor(FileOps.accentColorRes(item));
+        icon.setColorFilter(accent);
+        View badge = v.findViewById(R.id.icon_badge);
+        if (badge != null) badge.setBackgroundTintList(ColorStateList.valueOf(accent));
         name.setText(item.getName());
 
         if (subtitle != null) {
