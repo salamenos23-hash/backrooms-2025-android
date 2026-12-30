@@ -45,4 +45,6 @@
     <string name="install_warning">This app isn\'t from the Play Store. Only install it if you trust where it came from.</string>
     <string name="install">Install</string>
     <string name="allow_install_source">Allow Nebula Files to install apps, then tap Install again</string>
+    <string name="splash_credit">MADE BY TERMY</string>
+    <string name="splash_status">Loading\u2026</string>
 </resources>

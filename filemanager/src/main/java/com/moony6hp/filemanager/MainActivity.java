@@ -100,6 +100,7 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
         gridView.setAdapter(adapter);
 
         toolbar.setTitle(R.string.app_name);
+        toolbar.setLogo(R.drawable.ic_launcher_foreground);
         toolbar.inflateMenu(R.menu.menu_main);
         toolbar.setOnMenuItemClickListener(new Toolbar.OnMenuItemClickListener() {
             @Override
