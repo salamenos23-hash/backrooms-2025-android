@@ -468,6 +468,9 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
         } else if (id == R.id.action_sort) {
             showSortMenu();
             return true;
+        } else if (id == R.id.action_root) {
+            startActivity(new Intent(this, RootExplorerActivity.class));
+            return true;
         }
         return false;
     }

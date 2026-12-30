@@ -47,4 +47,12 @@
     <string name="allow_install_source">Allow Nebula Files to install apps, then tap Install again</string>
     <string name="splash_credit">MADE BY TERMY</string>
     <string name="splash_status">Loading\u2026</string>
+    <string name="root_explorer_title">Root Explorer</string>
+    <string name="root_access_title">Superuser Access</string>
+    <string name="root_access_message">This looks like a rooted device. Grant Nebula Files superuser access to browse protected folders like Android/data, Android/obb and the system partition?</string>
+    <string name="root_access_denied">Couldn\'t get root access. Make sure this device is rooted and try again.</string>
+    <string name="root_cannot_preview">Can\'t preview this file type here yet \u2014 try copying it to internal storage first.</string>
+    <string name="grant">Grant</string>
+    <string name="folder_label">Folder</string>
+    <string name="root_op_failed">That operation failed</string>
 </resources>
