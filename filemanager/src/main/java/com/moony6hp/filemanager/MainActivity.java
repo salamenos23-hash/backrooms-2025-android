@@ -471,6 +471,9 @@ public class MainActivity extends Activity implements FileAdapter.Listener {
         } else if (id == R.id.action_root) {
             startActivity(new Intent(this, RootExplorerActivity.class));
             return true;
+        } else if (id == R.id.action_root_stuff) {
+            startActivity(new Intent(this, RootToolsActivity.class));
+            return true;
         }
         return false;
     }

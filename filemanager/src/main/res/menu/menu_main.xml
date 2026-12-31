@@ -17,4 +17,8 @@
         android:title="@string/root_explorer_title"
         android:icon="@drawable/ic_root"
         android:showAsAction="never" />
+    <item android:id="@+id/action_root_stuff"
+        android:title="@string/root_stuff_title"
+        android:icon="@drawable/ic_rainbow"
+        android:showAsAction="never" />
 </menu>
