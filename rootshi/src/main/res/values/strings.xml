@@ -66,4 +66,18 @@
     <string name="reboot_bootloader">Bootloader</string>
     <string name="reboot_confirm">Reboot into %1$s? This restarts the device right away.</string>
     <string name="rebooting">Rebooting\u2026</string>
+
+    <string name="screenrecord_title">Screen Recorder</string>
+    <string name="screenrecord_subtitle">Records straight from the system (max 3 minutes per clip, same as adb screenrecord)</string>
+    <string name="screenrecord_start">Start Recording</string>
+    <string name="screenrecord_stop">Stop Recording</string>
+    <string name="screenrecord_saved">Saved to %1$s</string>
+    <string name="screenrecord_failed">Recording failed</string>
+
+    <string name="sideload_title">Sideload APK</string>
+    <string name="sideload_subtitle">Pick an APK and install it directly, no Play Store or install-source prompt</string>
+    <string name="sideload_button">Pick &amp; Install APK</string>
+    <string name="sideload_installing">Installing\u2026</string>
+    <string name="sideload_success">Installed %1$s</string>
+    <string name="sideload_failed">Install failed: %1$s</string>
 </resources>

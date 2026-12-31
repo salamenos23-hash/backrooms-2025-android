@@ -55,6 +55,7 @@ import java.util.List;
 public class RootShiActivity extends Activity {
 
     private static final int REQ_PICK_AUDIO = 501;
+    private static final int REQ_PICK_APK = 502;
 
     private static final long[] PATTERN_HEARTBEAT = {0, 100, 100, 100, 100, 400};
     private static final long[] PATTERN_SOS = {0, 150, 100, 150, 100, 150, 300, 400, 100, 400, 100, 400, 300, 150, 100, 150, 100, 150};
@@ -79,6 +80,9 @@ public class RootShiActivity extends Activity {
     private CameraManager cameraManager;
     private String torchCameraId;
     private boolean torchOn = false;
+
+    private String recordingPid;
+    private File recordingDest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,6 +111,8 @@ public class RootShiActivity extends Activity {
         findViewById(R.id.btn_reboot_recovery).setOnClickListener(v -> confirmReboot(getString(R.string.reboot_recovery), "recovery"));
         findViewById(R.id.btn_reboot_bootloader).setOnClickListener(v -> confirmReboot(getString(R.string.reboot_bootloader), "bootloader"));
         findViewById(R.id.btn_screenshot).setOnClickListener(v -> takeScreenshot());
+        findViewById(R.id.btn_screenrecord).setOnClickListener(v -> toggleRecording());
+        findViewById(R.id.btn_sideload).setOnClickListener(v -> pickApk());
         findViewById(R.id.btn_clear_cache).setOnClickListener(v -> clearAppCaches());
         findViewById(R.id.btn_process_refresh).setOnClickListener(v -> refreshProcessList());
 
@@ -267,6 +273,8 @@ public class RootShiActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_PICK_AUDIO && resultCode == RESULT_OK && data != null && data.getData() != null) {
             importClip(data.getData());
+        } else if (requestCode == REQ_PICK_APK && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            importAndInstallApk(data.getData());
         }
     }
 
@@ -513,6 +521,125 @@ public class RootShiActivity extends Activity {
             runOnUiThread(() -> {
                 loading.setVisibility(View.GONE);
                 Toast.makeText(this, ok ? getString(R.string.screenshot_saved, dest.getAbsolutePath()) : getString(R.string.screenshot_failed), Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    // ---------- screen recording ----------
+
+    private void toggleRecording() {
+        if (recordingPid != null) {
+            stopRecording();
+        } else {
+            startRecording();
+        }
+    }
+
+    private void startRecording() {
+        final TextView btn = findViewById(R.id.btn_screenrecord);
+        btn.setEnabled(false);
+        new Thread(() -> {
+            File movieDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "RootShi");
+            movieDir.mkdirs();
+            final String filename = "Recording_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".mp4";
+            final File dest = new File(movieDir, filename);
+            List<String> out = RootShell.exec("screenrecord " + RootShell.quote(dest.getAbsolutePath()) + " & echo PID:$!");
+            String pid = null;
+            for (String line : out) {
+                if (line.startsWith("PID:")) pid = line.substring(4).trim();
+            }
+            final String foundPid = pid;
+            runOnUiThread(() -> {
+                btn.setEnabled(true);
+                if (foundPid == null || foundPid.isEmpty()) {
+                    Toast.makeText(this, R.string.screenrecord_failed, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                recordingPid = foundPid;
+                recordingDest = dest;
+                btn.setText(R.string.screenrecord_stop);
+            });
+        }).start();
+    }
+
+    private void stopRecording() {
+        final TextView btn = findViewById(R.id.btn_screenrecord);
+        final String pid = recordingPid;
+        final File dest = recordingDest;
+        recordingPid = null;
+        recordingDest = null;
+        btn.setEnabled(false);
+        new Thread(() -> {
+            RootShell.exec("kill -2 " + pid);
+            try {
+                Thread.sleep(700);
+            } catch (InterruptedException ignored) {
+            }
+            final boolean ok = dest != null && dest.exists() && dest.length() > 0;
+            runOnUiThread(() -> {
+                btn.setEnabled(true);
+                btn.setText(R.string.screenrecord_start);
+                Toast.makeText(this, ok ? getString(R.string.screenrecord_saved, dest.getAbsolutePath()) : getString(R.string.screenrecord_failed), Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    // ---------- sideload ----------
+
+    private void pickApk() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/vnd.android.package-archive");
+        try {
+            startActivityForResult(intent, REQ_PICK_APK);
+        } catch (Exception e) {
+            intent.setType("*/*");
+            try {
+                startActivityForResult(intent, REQ_PICK_APK);
+            } catch (Exception e2) {
+                Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void importAndInstallApk(final Uri uri) {
+        final TextView btn = findViewById(R.id.btn_sideload);
+        btn.setEnabled(false);
+        loading.setVisibility(View.VISIBLE);
+        Toast.makeText(this, R.string.sideload_installing, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String name = queryDisplayName(uri);
+            if (name == null || name.trim().isEmpty()) name = "sideload_" + System.currentTimeMillis() + ".apk";
+            final String displayName = name;
+            File tmp = new File(getCacheDir(), "sideload_" + System.currentTimeMillis() + ".apk");
+            boolean copied = copyUriToFile(uri, tmp);
+            if (!copied) {
+                runOnUiThread(() -> {
+                    loading.setVisibility(View.GONE);
+                    btn.setEnabled(true);
+                    Toast.makeText(this, getString(R.string.sideload_failed, "couldn't read file"), Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
+            RootShell.exec("chmod 644 " + RootShell.quote(tmp.getAbsolutePath()));
+            List<String> result = RootShell.exec("pm install -r " + RootShell.quote(tmp.getAbsolutePath()));
+            tmp.delete();
+            boolean success = false;
+            String reason = "unknown error";
+            for (String line : result) {
+                if (line.contains("Success")) success = true;
+                if (line.contains("Failure") || line.contains("Error")) reason = line.trim();
+            }
+            final boolean ok = success;
+            final String reasonFinal = reason;
+            runOnUiThread(() -> {
+                loading.setVisibility(View.GONE);
+                btn.setEnabled(true);
+                if (ok) {
+                    Toast.makeText(this, getString(R.string.sideload_success, displayName), Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, getString(R.string.sideload_failed, reasonFinal), Toast.LENGTH_LONG).show();
+                }
             });
         }).start();
     }
@@ -770,5 +897,9 @@ public class RootShiActivity extends Activity {
         ledCycling = false;
         turnOffTorchIfNeeded();
         stopPlayback();
+        if (recordingPid != null) {
+            final String pid = recordingPid;
+            new Thread(() -> RootShell.exec("kill -2 " + pid)).start();
+        }
     }
 }
