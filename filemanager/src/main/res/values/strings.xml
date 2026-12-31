@@ -83,4 +83,21 @@
     <string name="reboot_bootloader">Bootloader</string>
     <string name="reboot_confirm">Reboot into %1$s? This restarts the device right away.</string>
     <string name="rebooting">Rebooting\u2026</string>
+    <string name="flashlight_title">Flashlight Strobe</string>
+    <string name="flashlight_on">Turn On</string>
+    <string name="flashlight_off">Turn Off</string>
+    <string name="screenshot_title">Screenshot</string>
+    <string name="screenshot_subtitle">Grabs the current screen straight from the system, no permission dialog needed</string>
+    <string name="screenshot_button">Capture Screenshot</string>
+    <string name="screenshot_saved">Saved %1$s</string>
+    <string name="screenshot_failed">Screenshot failed</string>
+    <string name="clear_cache_title">Deep Clean</string>
+    <string name="clear_cache_subtitle">Trims cached files across every app to free up storage \u2014 your photos, saves and settings aren\'t touched</string>
+    <string name="clear_cache_button">Clear All App Caches</string>
+    <string name="clear_cache_done">Caches cleared</string>
+    <string name="process_manager_title">Process Manager</string>
+    <string name="process_refresh">Refresh</string>
+    <string name="process_kill">Kill</string>
+    <string name="process_kill_confirm">Kill %1$s (PID %2$s)? Killing a system process can crash or reboot the device.</string>
+    <string name="process_none">No processes found</string>
 </resources>

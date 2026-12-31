@@ -4,10 +4,18 @@ import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.media.MediaPlayer;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -29,15 +37,19 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
 
 /**
  * "Root Stuff" tab: a grab-bag of extras that only make sense once the
  * device is already rooted - a soundboard (plain local playback, nothing
- * more), a best-effort LED color cycler, device/root info, a few vibration
- * patterns, and quick reboot shortcuts.
+ * more), a best-effort LED color cycler, device/root/battery/network info,
+ * a flashlight strobe, a screenshot grabber, a cache cleaner, a process
+ * manager, a few vibration patterns, and quick reboot shortcuts.
  */
 public class RootToolsActivity extends Activity {
 
@@ -53,6 +65,7 @@ public class RootToolsActivity extends Activity {
     private TextView btnLedToggle;
     private TextView textDeviceInfo;
     private LinearLayout vibrateSection;
+    private LinearLayout processListContainer;
 
     private File soundDir;
     private MediaPlayer activePlayer;
@@ -61,6 +74,10 @@ public class RootToolsActivity extends Activity {
     private volatile boolean ledCycling = false;
 
     private Vibrator vibrator;
+
+    private CameraManager cameraManager;
+    private String torchCameraId;
+    private boolean torchOn = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +91,7 @@ public class RootToolsActivity extends Activity {
         btnLedToggle = findViewById(R.id.btn_led_toggle);
         textDeviceInfo = findViewById(R.id.text_device_info);
         vibrateSection = findViewById(R.id.vibrate_section);
+        processListContainer = findViewById(R.id.process_list_container);
 
         toolbar.setTitle(R.string.root_stuff_title);
         toolbar.setNavigationIcon(R.drawable.ic_back);
@@ -89,8 +107,12 @@ public class RootToolsActivity extends Activity {
         findViewById(R.id.btn_reboot_normal).setOnClickListener(v -> confirmReboot(getString(R.string.reboot_normal), ""));
         findViewById(R.id.btn_reboot_recovery).setOnClickListener(v -> confirmReboot(getString(R.string.reboot_recovery), "recovery"));
         findViewById(R.id.btn_reboot_bootloader).setOnClickListener(v -> confirmReboot(getString(R.string.reboot_bootloader), "bootloader"));
+        findViewById(R.id.btn_screenshot).setOnClickListener(v -> takeScreenshot());
+        findViewById(R.id.btn_clear_cache).setOnClickListener(v -> clearAppCaches());
+        findViewById(R.id.btn_process_refresh).setOnClickListener(v -> refreshProcessList());
 
         setupVibrateSection();
+        setupFlashlight();
         ensureRoot();
     }
 
@@ -127,6 +149,7 @@ public class RootToolsActivity extends Activity {
     private void onRootReady() {
         rebuildSoundboardTiles();
         loadDeviceInfo();
+        refreshProcessList();
     }
 
     // ---------- soundboard ----------
@@ -428,7 +451,188 @@ public class RootToolsActivity extends Activity {
         }).start();
     }
 
-    // ---------- device & root info ----------
+    // ---------- flashlight ----------
+
+    private void setupFlashlight() {
+        View section = findViewById(R.id.flashlight_section);
+        cameraManager = (CameraManager) getSystemService(CAMERA_SERVICE);
+        if (cameraManager == null || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) {
+            section.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            for (String id : cameraManager.getCameraIdList()) {
+                Boolean hasFlash = cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (hasFlash != null && hasFlash) {
+                    torchCameraId = id;
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (torchCameraId == null) {
+            section.setVisibility(View.GONE);
+            return;
+        }
+        section.setVisibility(View.VISIBLE);
+        findViewById(R.id.btn_flashlight).setOnClickListener(v -> toggleFlashlight());
+    }
+
+    private void toggleFlashlight() {
+        if (cameraManager == null || torchCameraId == null) return;
+        try {
+            torchOn = !torchOn;
+            cameraManager.setTorchMode(torchCameraId, torchOn);
+            ((TextView) findViewById(R.id.btn_flashlight)).setText(torchOn ? R.string.flashlight_off : R.string.flashlight_on);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.root_op_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void turnOffTorchIfNeeded() {
+        if (cameraManager != null && torchCameraId != null && torchOn) {
+            try {
+                cameraManager.setTorchMode(torchCameraId, false);
+            } catch (Exception ignored) {
+            }
+            torchOn = false;
+        }
+    }
+
+    // ---------- screenshot ----------
+
+    private void takeScreenshot() {
+        loading.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            File picDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "NebulaFiles");
+            picDir.mkdirs();
+            final String filename = "Screenshot_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".png";
+            final File dest = new File(picDir, filename);
+            RootShell.exec("screencap -p " + RootShell.quote(dest.getAbsolutePath()));
+            RootShell.exec("chmod 666 " + RootShell.quote(dest.getAbsolutePath()));
+            final boolean ok = dest.exists() && dest.length() > 0;
+            runOnUiThread(() -> {
+                loading.setVisibility(View.GONE);
+                if (ok) {
+                    Toast.makeText(this, getString(R.string.screenshot_saved, filename), Toast.LENGTH_SHORT).show();
+                    ArrayList<String> paths = new ArrayList<>();
+                    paths.add(dest.getAbsolutePath());
+                    Intent intent = new Intent(this, ImageViewerActivity.class);
+                    intent.putStringArrayListExtra("paths", paths);
+                    intent.putExtra("index", 0);
+                    startActivity(intent);
+                } else {
+                    Toast.makeText(this, R.string.screenshot_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
+    }
+
+    // ---------- deep clean ----------
+
+    private void clearAppCaches() {
+        final View btn = findViewById(R.id.btn_clear_cache);
+        btn.setEnabled(false);
+        loading.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            RootShell.exec("pm trim-caches 999999999999");
+            runOnUiThread(() -> {
+                loading.setVisibility(View.GONE);
+                btn.setEnabled(true);
+                Toast.makeText(this, R.string.clear_cache_done, Toast.LENGTH_SHORT).show();
+            });
+        }).start();
+    }
+
+    // ---------- process manager ----------
+
+    private void refreshProcessList() {
+        loading.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            List<String> lines = RootShell.exec("ps -A -o PID,NAME 2>/dev/null");
+            if (lines.isEmpty()) lines = RootShell.exec("ps 2>/dev/null");
+            final List<String[]> rows = parseProcesses(lines);
+            runOnUiThread(() -> {
+                loading.setVisibility(View.GONE);
+                processListContainer.removeAllViews();
+                if (rows.isEmpty()) {
+                    TextView empty = new TextView(this);
+                    empty.setText(R.string.process_none);
+                    empty.setTextColor(getColor(R.color.text_secondary));
+                    empty.setTextSize(12);
+                    processListContainer.addView(empty);
+                    return;
+                }
+                for (String[] row : rows) processListContainer.addView(buildProcessRow(row[0], row[1]));
+            });
+        }).start();
+    }
+
+    private List<String[]> parseProcesses(List<String> lines) {
+        List<String[]> rows = new ArrayList<>();
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+            String upper = trimmed.toUpperCase(java.util.Locale.US);
+            if (upper.startsWith("PID") || upper.startsWith("USER")) continue;
+            String[] parts = trimmed.split("\\s+");
+            if (parts.length < 2) continue;
+            String pid = parts[0];
+            if (!pid.matches("\\d+")) continue;
+            String name = parts[parts.length - 1];
+            rows.add(new String[]{pid, name});
+            if (rows.size() >= 150) break;
+        }
+        return rows;
+    }
+
+    private View buildProcessRow(final String pid, final String name) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(6), 0, dp(6));
+
+        TextView pidView = new TextView(this);
+        pidView.setText(pid);
+        pidView.setTextColor(getColor(R.color.text_secondary));
+        pidView.setTextSize(11);
+        pidView.setLayoutParams(new LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(pidView);
+
+        TextView nameView = new TextView(this);
+        nameView.setText(name);
+        nameView.setTextColor(getColor(R.color.text_primary));
+        nameView.setTextSize(12);
+        nameView.setSingleLine(true);
+        nameView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nameView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(nameView);
+
+        TextView kill = new TextView(this);
+        kill.setText(R.string.process_kill);
+        kill.setTextColor(getColor(R.color.danger));
+        kill.setTextSize(11);
+        kill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        kill.setBackgroundResource(R.drawable.bg_chip_unselected);
+        kill.setOnClickListener(v -> confirmKill(pid, name));
+        row.addView(kill);
+
+        return row;
+    }
+
+    private void confirmKill(final String pid, String name) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.process_kill)
+                .setMessage(getString(R.string.process_kill_confirm, name, pid))
+                .setPositiveButton(R.string.ok, (d, w) -> new Thread(() -> {
+                    RootShell.exec("kill -9 " + pid);
+                    runOnUiThread(this::refreshProcessList);
+                }).start())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    // ---------- device, root, battery & network info ----------
 
     private void loadDeviceInfo() {
         new Thread(() -> {
@@ -447,15 +651,66 @@ public class RootToolsActivity extends Activity {
                 memStr = FileOps.humanSize(mem.totalMem - mem.availMem) + " / " + FileOps.humanSize(mem.totalMem);
             }
 
+            String battStr = "unknown";
+            try {
+                Intent batteryIntent = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (batteryIntent != null) {
+                    int level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                    int scale = batteryIntent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                    int status = batteryIntent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                    int tempTenths = batteryIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+                    boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+                    if (level >= 0 && scale > 0) {
+                        int pct = Math.round(level * 100f / scale);
+                        battStr = pct + "%" + (charging ? " (charging)" : "");
+                        if (tempTenths >= 0) battStr += ", " + (tempTenths / 10f) + "\u00B0C";
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+
+            String netStr;
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                boolean online = false;
+                if (cm != null) {
+                    NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                    online = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                }
+                netStr = (online ? "Online" : "Offline") + " \u00B7 " + localIpAddress();
+            } catch (Exception e) {
+                netStr = "unknown";
+            }
+
+            final String battFinal = battStr;
+            final String netFinal = netStr;
             final String info = "Root: granted\n"
                     + "Kernel: " + kernel + "\n"
                     + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                     + "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
                     + "Uptime: " + h + "h " + m + "m\n"
-                    + "Memory used: " + memStr;
+                    + "Memory used: " + memStr + "\n"
+                    + "Battery: " + battFinal + "\n"
+                    + "Network: " + netFinal;
 
             runOnUiThread(() -> textDeviceInfo.setText(info));
         }).start();
+    }
+
+    private String localIpAddress() {
+        try {
+            for (Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces(); ifaces.hasMoreElements(); ) {
+                NetworkInterface iface = ifaces.nextElement();
+                for (Enumeration<InetAddress> addrs = iface.getInetAddresses(); addrs.hasMoreElements(); ) {
+                    InetAddress addr = addrs.nextElement();
+                    if (!addr.isLoopbackAddress() && addr.getHostAddress() != null && addr.getHostAddress().indexOf(':') < 0) {
+                        return addr.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
     }
 
     // ---------- vibration ----------
@@ -505,9 +760,16 @@ public class RootToolsActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        turnOffTorchIfNeeded();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         ledCycling = false;
+        turnOffTorchIfNeeded();
         stopPlayback();
     }
 }
