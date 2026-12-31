@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RootShi</string>
+    <string name="root_stuff_subtitle">Nothing but root tricks \u2014 unlocked by superuser access</string>
+    <string name="loading_ellipsis">Loading\u2026</string>
+
+    <string name="root_access_title">Superuser Access</string>
+    <string name="root_access_message">This looks like a rooted device. Grant RootShi superuser access to unlock everything below?</string>
+    <string name="root_access_denied">Couldn\'t get root access. Make sure this device is rooted and try again.</string>
+    <string name="grant">Grant</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="rename_failed">Rename failed \u2014 a file with that name may already exist</string>
+    <string name="delete_confirm">Delete this clip? This cannot be undone.</string>
+    <string name="no_app_found">No app found to open this file</string>
+    <string name="cannot_play_file">Couldn\'t play this file</string>
+    <string name="root_op_failed">That operation failed</string>
+
+    <string name="soundboard_title">Soundboard</string>
+    <string name="soundboard_subtitle">Import MP3s and tap a pad to play it out loud</string>
+    <string name="soundboard_add">Add</string>
+    <string name="soundboard_import_failed">Couldn\'t import that file</string>
+
+    <string name="led_title">Rainbow Light</string>
+    <string name="led_subtitle">Cycles any software-controllable LED this device exposes through root. Most fixed hardware indicators simply aren\'t software-addressable \u2014 if that\'s the case here, this will say so instead of faking it.</string>
+    <string name="led_status_idle">Idle</string>
+    <string name="led_status_searching">Looking for a controllable LED\u2026</string>
+    <string name="led_status_cycling">Cycling colors on %1$d node(s)</string>
+    <string name="led_status_none">No controllable LED found on this device</string>
+    <string name="led_start">Start Rainbow</string>
+    <string name="led_stop">Stop</string>
+
+    <string name="device_info_title">Device &amp; Root Info</string>
+
+    <string name="flashlight_title">Flashlight Strobe</string>
+    <string name="flashlight_on">Turn On</string>
+    <string name="flashlight_off">Turn Off</string>
+
+    <string name="screenshot_title">Screenshot</string>
+    <string name="screenshot_subtitle">Grabs the current screen straight from the system, no permission dialog needed</string>
+    <string name="screenshot_button">Capture Screenshot</string>
+    <string name="screenshot_saved">Saved to %1$s</string>
+    <string name="screenshot_failed">Screenshot failed</string>
+
+    <string name="clear_cache_title">Deep Clean</string>
+    <string name="clear_cache_subtitle">Trims cached files across every app to free up storage \u2014 your photos, saves and settings aren\'t touched</string>
+    <string name="clear_cache_button">Clear All App Caches</string>
+    <string name="clear_cache_done">Caches cleared</string>
+
+    <string name="process_manager_title">Process Manager</string>
+    <string name="process_refresh">Refresh</string>
+    <string name="process_kill">Kill</string>
+    <string name="process_kill_confirm">Kill %1$s (PID %2$s)? Killing a system process can crash or reboot the device.</string>
+    <string name="process_none">No processes found</string>
+
+    <string name="vibrate_title">Vibrate Patterns</string>
+    <string name="vibrate_buzz">Buzz</string>
+    <string name="vibrate_heartbeat">Heartbeat</string>
+    <string name="vibrate_sos">SOS</string>
+
+    <string name="reboot_title">Quick Reboot</string>
+    <string name="reboot_normal">Normal</string>
+    <string name="reboot_recovery">Recovery</string>
+    <string name="reboot_bootloader">Bootloader</string>
+    <string name="reboot_confirm">Reboot into %1$s? This restarts the device right away.</string>
+    <string name="rebooting">Rebooting\u2026</string>
+</resources>

@@ -14,9 +14,9 @@ jobs:
       - name: Make signing key
         run: keytool -genkeypair -keystore threshold.keystore -storepass threshold -keypass threshold -alias threshold -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Backrooms Threshold, O=moony6hp, C=US"
       - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Backrooms2025-Phone.apk && cp quest/build/outputs/apk/debug/quest-debug.apk Backrooms2025-Quest-Launcher.apk && cp vr/build/outputs/apk/debug/vr-debug.apk Backrooms2025-VR.apk && cp filemanager/build/outputs/apk/debug/filemanager-debug.apk NebulaFiles.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Backrooms2025-Phone.apk && cp quest/build/outputs/apk/debug/quest-debug.apk Backrooms2025-Quest-Launcher.apk && cp vr/build/outputs/apk/debug/vr-debug.apk Backrooms2025-VR.apk && cp filemanager/build/outputs/apk/debug/filemanager-debug.apk NebulaFiles.apk && cp rootshi/build/outputs/apk/debug/rootshi-debug.apk RootShi.apk
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest Backrooms2025-VR.apk Backrooms2025-Quest-Launcher.apk Backrooms2025-Phone.apk NebulaFiles.apk --title "Backrooms 2025 APK" --notes "Fingerprint: $(keytool -list -v -keystore threshold.keystore -storepass threshold | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //')"
+          gh release create latest Backrooms2025-VR.apk Backrooms2025-Quest-Launcher.apk Backrooms2025-Phone.apk NebulaFiles.apk RootShi.apk --title "Backrooms 2025 APK" --notes "Fingerprint: $(keytool -list -v -keystore threshold.keystore -storepass threshold | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //')"
