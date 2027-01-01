@@ -1,17 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M54,18 L90,54 L54,90 L18,54 Z">
+
+    <!-- folder body -->
+    <path android:pathData="M25,42 L44,42 L50,50 L83,50 L83,80 L25,80 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="18" android:startY="90"
-                android:endX="90" android:endY="18"
-                android:startColor="#7C3AED"
+                android:startX="25" android:startY="80"
+                android:endX="83" android:endY="42"
+                android:startColor="#6D28D9"
                 android:endColor="#22D3EE" />
         </aapt:attr>
     </path>
-    <path android:pathData="M54,34 L74,54 L54,74 L34,54 Z" android:fillColor="#0B0014" android:fillAlpha="0.55" />
-    <path android:pathData="M54,42 L66,54 L54,66 L42,54 Z" android:fillColor="#D946EF" android:fillAlpha="0.9" />
+
+    <!-- folder front flap, slightly darker for depth -->
+    <path android:pathData="M25,54 L83,54 L83,80 L25,80 Z" android:fillColor="#0B0014" android:fillAlpha="0.22" />
+
+    <!-- comet streak cutting across the corner -->
+    <path android:pathData="M70,30 L94,54 L86,58 L64,36 Z" android:fillColor="#D946EF" android:fillAlpha="0.85" />
+    <path android:pathData="M60,26 L78,44 L73,47 L56,31 Z" android:fillColor="#D946EF" android:fillAlpha="0.4" />
+
+    <!-- comet head spark -->
+    <path android:pathData="M93,53 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" android:fillColor="#F3E8FF" />
+    <path android:pathData="M93,53 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" android:fillColor="#F3E8FF" android:fillAlpha="0.25" />
 </vector>

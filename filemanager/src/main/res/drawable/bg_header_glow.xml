@@ -5,31 +5,40 @@
             <solid android:color="@color/bg_deep" />
         </shape>
     </item>
-    <item android:top="-140dp" android:left="-80dp" android:width="260dp" android:height="260dp">
+    <!-- a single off-center nebula wash, not a symmetric trio of blobs -->
+    <item android:top="-120dp" android:right="-140dp" android:width="320dp" android:height="260dp">
         <shape android:shape="oval">
             <gradient
                 android:type="radial"
-                android:gradientRadius="130dp"
+                android:gradientRadius="160dp"
                 android:startColor="@color/glow_purple_soft"
                 android:endColor="#000B0014" />
         </shape>
     </item>
-    <item android:top="-160dp" android:right="-100dp" android:width="280dp" android:height="280dp">
-        <shape android:shape="oval">
-            <gradient
-                android:type="radial"
-                android:gradientRadius="140dp"
-                android:startColor="@color/glow_magenta_soft"
-                android:endColor="#000B0014" />
-        </shape>
+    <!-- a thin diagonal streak instead of another blurred circle -->
+    <item android:top="0dp" android:left="-40dp" android:width="220dp" android:height="4dp">
+        <rotate
+            android:fromDegrees="-18"
+            android:toDegrees="-18"
+            android:pivotX="50%"
+            android:pivotY="50%">
+            <shape android:shape="rectangle">
+                <gradient
+                    android:type="linear"
+                    android:angle="0"
+                    android:startColor="@color/accent_magenta"
+                    android:endColor="#00D946EF" />
+            </shape>
+        </rotate>
     </item>
-    <item android:top="-40dp" android:left="40dp" android:width="200dp" android:height="200dp">
-        <shape android:shape="oval">
-            <gradient
-                android:type="radial"
-                android:gradientRadius="100dp"
-                android:startColor="@color/glow_cyan_soft"
-                android:endColor="#000B0014" />
-        </shape>
+    <!-- scattered star flecks for a handmade nebula feel -->
+    <item android:top="18dp" android:left="30dp" android:width="5dp" android:height="5dp">
+        <shape android:shape="oval"><solid android:color="@color/accent_cyan" /></shape>
+    </item>
+    <item android:top="46dp" android:left="60dp" android:width="3dp" android:height="3dp">
+        <shape android:shape="oval"><solid android:color="@color/text_primary" /></shape>
+    </item>
+    <item android:top="10dp" android:right="70dp" android:width="4dp" android:height="4dp">
+        <shape android:shape="oval"><solid android:color="@color/accent_lavender" /></shape>
     </item>
 </layer-list>
