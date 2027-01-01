@@ -20,9 +20,34 @@
 
     <string name="device_info_title">Device &amp; Network Info</string>
 
-    <string name="flashlight_title">Flashlight Strobe</string>
+    <string name="flashlight_title">Flashlight</string>
     <string name="flashlight_on">Turn On</string>
     <string name="flashlight_off">Turn Off</string>
+    <string name="flashlight_strobe_start">Strobe</string>
+    <string name="flashlight_strobe_stop">Stop Strobe</string>
+
+    <string name="rgb_title">RGB Light</string>
+    <string name="rgb_subtitle">Turns your screen into a full\u2011bleed color light \u2014 solid, rainbow cycle, or strobe. No hardware LED access needed, works on any screen including Quest\u2019s.</string>
+    <string name="rgb_button">Open RGB Light</string>
+    <string name="rgb_mode_solid">Solid</string>
+    <string name="rgb_mode_cycle">Cycle</string>
+    <string name="rgb_mode_strobe">Strobe</string>
+    <string name="rgb_tap_hint">Tap anywhere to show/hide controls</string>
+
+    <string name="qr_title">QR Code Generator</string>
+    <string name="qr_subtitle">Turn any text or link into a scannable QR code</string>
+    <string name="qr_hint">Type text, a URL, or Wi\u2011Fi info\u2026</string>
+    <string name="qr_generate">Generate</string>
+    <string name="qr_save">Save to Gallery</string>
+    <string name="qr_empty">Type something first</string>
+    <string name="qr_saved">Saved %1$s to Pictures/Sonnler</string>
+    <string name="qr_save_failed">Couldn\'t save the QR code</string>
+
+    <string name="shortcuts_title">Quick Shortcuts</string>
+    <string name="shortcuts_subtitle">Jump straight to system screens that are handy on Quest</string>
+    <string name="shortcut_display">Display Settings</string>
+    <string name="shortcut_cast">Cast / Smart View</string>
+    <string name="shortcut_accessibility">Accessibility Settings</string>
 
     <string name="vibrate_title">Vibrate Patterns</string>
     <string name="vibrate_buzz">Buzz</string>

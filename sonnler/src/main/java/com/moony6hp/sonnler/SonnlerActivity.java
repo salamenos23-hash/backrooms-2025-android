@@ -7,6 +7,8 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.MediaPlayer;
@@ -17,9 +19,13 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -36,6 +42,10 @@ import android.widget.Toolbar;
 
 import androidx.core.content.FileProvider;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -43,8 +53,10 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
@@ -79,6 +91,23 @@ public class SonnlerActivity extends Activity {
     private CameraManager cameraManager;
     private String torchCameraId;
     private boolean torchOn = false;
+    private boolean strobing = false;
+    private boolean strobeOn = false;
+    private final Handler strobeHandler = new Handler(Looper.getMainLooper());
+    private final Runnable strobeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!strobing) return;
+            strobeOn = !strobeOn;
+            try {
+                cameraManager.setTorchMode(torchCameraId, strobeOn);
+            } catch (Exception ignored) {
+            }
+            strobeHandler.postDelayed(this, 90);
+        }
+    };
+
+    private Bitmap qrBitmap;
 
     private MediaProjectionManager projectionManager;
     private boolean isRecording = false;
@@ -108,6 +137,16 @@ public class SonnlerActivity extends Activity {
         findViewById(R.id.btn_screenshot).setOnClickListener(v -> requestCapture(REQ_CAPTURE_SCREENSHOT));
         findViewById(R.id.btn_screenrecord).setOnClickListener(v -> toggleRecording());
         findViewById(R.id.btn_sideload).setOnClickListener(v -> pickApk());
+        findViewById(R.id.btn_rgb_light).setOnClickListener(v ->
+                startActivity(new Intent(this, RgbLightActivity.class)));
+        findViewById(R.id.btn_qr_generate).setOnClickListener(v -> generateQrCode());
+        findViewById(R.id.btn_qr_save).setOnClickListener(v -> saveQrCode());
+        findViewById(R.id.btn_shortcut_display).setOnClickListener(v ->
+                openSettingsShortcut(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+        findViewById(R.id.btn_shortcut_cast).setOnClickListener(v ->
+                openSettingsShortcut(android.provider.Settings.ACTION_CAST_SETTINGS));
+        findViewById(R.id.btn_shortcut_accessibility).setOnClickListener(v ->
+                openSettingsShortcut(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
 
         setupVibrateSection();
         setupFlashlight();
@@ -416,10 +455,12 @@ public class SonnlerActivity extends Activity {
         }
         section.setVisibility(View.VISIBLE);
         findViewById(R.id.btn_flashlight).setOnClickListener(v -> toggleFlashlight());
+        findViewById(R.id.btn_flashlight_strobe).setOnClickListener(v -> toggleFlashlightStrobe());
     }
 
     private void toggleFlashlight() {
         if (cameraManager == null || torchCameraId == null) return;
+        stopFlashlightStrobe();
         try {
             torchOn = !torchOn;
             cameraManager.setTorchMode(torchCameraId, torchOn);
@@ -429,7 +470,34 @@ public class SonnlerActivity extends Activity {
         }
     }
 
+    private void toggleFlashlightStrobe() {
+        if (cameraManager == null || torchCameraId == null) return;
+        if (strobing) {
+            stopFlashlightStrobe();
+            return;
+        }
+        if (torchOn) {
+            torchOn = false;
+            ((TextView) findViewById(R.id.btn_flashlight)).setText(R.string.flashlight_on);
+        }
+        strobing = true;
+        ((TextView) findViewById(R.id.btn_flashlight_strobe)).setText(R.string.flashlight_strobe_stop);
+        strobeHandler.post(strobeRunnable);
+    }
+
+    private void stopFlashlightStrobe() {
+        if (!strobing) return;
+        strobing = false;
+        strobeHandler.removeCallbacks(strobeRunnable);
+        try {
+            cameraManager.setTorchMode(torchCameraId, false);
+        } catch (Exception ignored) {
+        }
+        ((TextView) findViewById(R.id.btn_flashlight_strobe)).setText(R.string.flashlight_strobe_start);
+    }
+
     private void turnOffTorchIfNeeded() {
+        stopFlashlightStrobe();
         if (cameraManager != null && torchCameraId != null && torchOn) {
             try {
                 cameraManager.setTorchMode(torchCameraId, false);
@@ -664,6 +732,83 @@ public class SonnlerActivity extends Activity {
         }
     }
 
+    // ---------- QR code generator (zxing, fully offline, no root) ----------
+
+    private void generateQrCode() {
+        EditText input = findViewById(R.id.edit_qr_text);
+        String text = input.getText().toString().trim();
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.qr_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            BitMatrix matrix = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 512, 512);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    bmp.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            qrBitmap = bmp;
+            ImageView image = findViewById(R.id.image_qr_result);
+            image.setImageBitmap(bmp);
+            image.setVisibility(View.VISIBLE);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.capture_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void saveQrCode() {
+        if (qrBitmap == null) {
+            Toast.makeText(this, R.string.qr_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Bitmap bmp = qrBitmap;
+        loading.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            String name = "qr_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".png";
+            boolean ok = false;
+            try {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sonnler");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out != null) {
+                            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+                            ok = true;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            final boolean finalOk = ok;
+            final String finalName = name;
+            runOnUiThread(() -> {
+                loading.setVisibility(View.GONE);
+                if (finalOk) {
+                    Toast.makeText(this, getString(R.string.qr_saved, finalName), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, R.string.qr_save_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
+    }
+
+    // ---------- quick settings shortcuts ----------
+
+    private void openSettingsShortcut(String action) {
+        try {
+            startActivity(new Intent(action));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -677,6 +822,7 @@ public class SonnlerActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        strobeHandler.removeCallbacks(strobeRunnable);
         turnOffTorchIfNeeded();
         stopPlayback();
     }
