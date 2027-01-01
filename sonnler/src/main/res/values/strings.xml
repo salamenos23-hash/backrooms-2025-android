@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sonnler</string>
+    <string name="tagline">No root needed \u2014 official screen-capture permission only</string>
+    <string name="loading_ellipsis">Loading\u2026</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="rename_failed">Rename failed \u2014 a file with that name may already exist</string>
+    <string name="delete_confirm">Delete this clip? This cannot be undone.</string>
+    <string name="no_app_found">No app found to handle this</string>
+    <string name="cannot_play_file">Couldn\'t play this file</string>
+
+    <string name="soundboard_title">Soundboard</string>
+    <string name="soundboard_subtitle">Import MP3s and tap a pad to play it out loud</string>
+    <string name="soundboard_add">Add</string>
+    <string name="soundboard_import_failed">Couldn\'t import that file</string>
+
+    <string name="device_info_title">Device &amp; Network Info</string>
+
+    <string name="flashlight_title">Flashlight Strobe</string>
+    <string name="flashlight_on">Turn On</string>
+    <string name="flashlight_off">Turn Off</string>
+
+    <string name="vibrate_title">Vibrate Patterns</string>
+    <string name="vibrate_buzz">Buzz</string>
+    <string name="vibrate_heartbeat">Heartbeat</string>
+    <string name="vibrate_sos">SOS</string>
+
+    <string name="screenshot_title">Screenshot</string>
+    <string name="screenshot_subtitle">Uses Android\'s official screen-capture permission \u2014 one tap to approve, no root</string>
+    <string name="screenshot_button">Capture Screenshot</string>
+    <string name="screenshot_saved">Saved %1$s to Pictures/Sonnler</string>
+
+    <string name="screenrecord_title">Screen Recorder</string>
+    <string name="screenrecord_subtitle">Same official permission as the screenshot tool, just continuous</string>
+    <string name="screenrecord_start">Start Recording</string>
+    <string name="screenrecord_stop">Stop Recording</string>
+    <string name="screenrecord_saved_gallery">Saved to Movies/Sonnler</string>
+
+    <string name="capture_failed">Capture failed</string>
+    <string name="capture_notification">Capturing your screen</string>
+
+    <string name="sideload_title">Sideload APK</string>
+    <string name="sideload_subtitle">Pick an APK and install it through the normal system installer</string>
+    <string name="sideload_button">Pick &amp; Install APK</string>
+    <string name="sideload_import_failed">Couldn\'t read that file</string>
+
+    <string name="install_title">Install this app?</string>
+    <string name="install_warning">Only install APKs from people and sources you trust.</string>
+    <string name="install">Install</string>
+    <string name="allow_install_source">Allow this source, then try again</string>
+</resources>
